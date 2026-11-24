@@ -1,0 +1,158 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String   @id @default(cuid())
+  name        String
+  email       String   @unique
+  password    String
+  role        String   // USER | OFFICER | TECHNICIAN | ADMIN
+  userGroup   String?  // STUDENT | STAFF | FACULTY
+  department  Department? @relation(fields: [departmentId], references: [id])
+  departmentId String?
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  complaints  Complaint[] @relation("ComplaintReporter")
+  assigned    WorkOrder[] @relation("WorkOrderTechnician")
+  feedback    Feedback[]
+  notifications Notification[]
+  auditLogs   AuditLog[]
+}
+
+model Department {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  buildings   Building[]
+  users       User[]
+  complaints  Complaint[]
+}
+
+model Building {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  rooms       Room[]
+  complaints  Complaint[]
+  department  Department? @relation(fields: [departmentId], references: [id])
+  departmentId String?
+}
+
+model Room {
+  id          String   @id @default(cuid())
+  name        String
+  building    Building @relation(fields: [buildingId], references: [id])
+  buildingId  String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  complaints  Complaint[]
+
+  @@unique([buildingId, name])
+}
+
+model ComplaintCounter {
+  id  String @id @default("singleton")
+  seq Int    @default(1000)
+}
+
+model Complaint {
+  id           String   @id @default(cuid())
+  complaintNo  String   @unique
+  reporter     User     @relation("ComplaintReporter", fields: [reporterId], references: [id])
+  reporterId   String
+  department   Department @relation(fields: [departmentId], references: [id])
+  departmentId String
+  building     Building? @relation(fields: [buildingId], references: [id])
+  buildingId   String?
+  room         Room?    @relation(fields: [roomId], references: [id])
+  roomId       String?
+  locationText String?
+  category     String
+  description  String
+  photoPath    String?
+  priority     String   // LOW | MEDIUM | HIGH
+  status       String   // REGISTERED | VERIFIED | INVALID | ASSIGNED | IN_PROGRESS | AWAITING_INSPECTION | CLOSED | REOPENED
+  invalidReason String?
+  slaTargetAt  DateTime?
+  reopenUntil  DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  workOrder    WorkOrder?
+  feedback     Feedback?
+  notifications Notification[]
+  auditLogs    AuditLog[]
+
+  @@index([status])
+  @@index([departmentId])
+  @@index([reporterId])
+}
+
+model WorkOrder {
+  id           String   @id @default(cuid())
+  complaint    Complaint @relation(fields: [complaintId], references: [id])
+  complaintId  String   @unique
+  technician   User?    @relation("WorkOrderTechnician", fields: [technicianId], references: [id])
+  technicianId String?
+  status       String   // ASSIGNED | IN_PROGRESS | COMPLETED | APPROVED | REJECTED
+  notes        String?
+  completedAt  DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([technicianId])
+  @@index([status])
+}
+
+model Feedback {
+  id          String   @id @default(cuid())
+  complaint   Complaint @relation(fields: [complaintId], references: [id])
+  complaintId String   @unique
+  user        User     @relation(fields: [userId], references: [id])
+  userId      String
+  rating      Int
+  comment     String
+  createdAt   DateTime @default(now())
+}
+
+model Notification {
+  id          String   @id @default(cuid())
+  user        User     @relation(fields: [userId], references: [id])
+  userId      String
+  complaint   Complaint? @relation(fields: [complaintId], references: [id])
+  complaintId String?
+  type        String
+  title       String
+  message     String
+  read        Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+  @@index([read])
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  user        User?    @relation(fields: [userId], references: [id])
+  userId      String?
+  complaint   Complaint? @relation(fields: [complaintId], references: [id])
+  complaintId String?
+  action      String
+  entity      String
+  entityId    String?
+  detail      String?
+  createdAt   DateTime @default(now())
+}
