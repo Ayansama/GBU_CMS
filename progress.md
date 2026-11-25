@@ -130,6 +130,7 @@ SLA targets: HIGH 24h, MEDIUM 48h, LOW 72h. Reopen window 7 days.
 - Seeded 41 real Gautam Buddha University buildings from the provided GBU buildings list (`gemini-code-1795585157943.json` + docx): 8 academic schools, 12 boys' hostels, 6 girls' hostels, married research scholars hostel, 3 faculty/staff housing, 6 administration/landmarks, 5 sports/utilities/amenities.
 - `server/prisma/seed.ts` now wipes and recreates buildings from this list; sample complaints reference real buildings (Sant Ravidas Boys Hostel, School of Engineering, Library, Eklavya Sports Complex).
 - Buildings are locations (optional department). Maintenance departments (Civil/Electrical/Horticulture) remain separate.
+- Buildings now carry a `category` field (from the GBU list) and the complaint form presents them grouped by category (optgroup). The Department field was removed from the complaint form; the handling department is auto-derived from the complaint category on the server.
 
 ## Not built (out of scope / deferred)
 
