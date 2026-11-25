@@ -43,13 +43,13 @@ Individual commands:
 
 ## Demo accounts
 
-| Username | Password | Role |
+| Email | Password | Role |
 |---|---|---|
-| superadmin | superadmin | ADMIN |
-| officer | officer | OFFICER |
-| technician | technician | TECHNICIAN |
-| student | student | USER (STUDENT) |
-| staff | staff | USER (STAFF) |
+| admin@gbu.ac.in | Password@123 | ADMIN |
+| officer.civil@gbu.ac.in | Password@123 | OFFICER |
+| tech.ramesh@gbu.ac.in | Password@123 | TECHNICIAN |
+| store@gbu.ac.in | Password@123 | OFFICER (Store) |
+| student.aditi@gbu.ac.in | Password@123 | USER (STUDENT) |
 
 ## Architecture
 

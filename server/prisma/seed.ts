@@ -78,12 +78,13 @@ async function main() {
   const r102 = await prisma.room.create({ data: { name: 'Room 102', buildingId: academic1.id } })
   const reading = await prisma.room.create({ data: { name: 'Reading Room', buildingId: library.id } })
 
+  const PW = 'Password@123'
   const hash = (p: string) => bcrypt.hash(p, 10)
-  const admin = await prisma.user.create({ data: { name: 'System Admin', email: 'superadmin', password: await hash('superadmin'), role: 'ADMIN', userGroup: 'STAFF' } })
-  const officer = await prisma.user.create({ data: { name: 'Admin Officer', email: 'officer', password: await hash('officer'), role: 'OFFICER', departmentId: electrical.id } })
-  const tech = await prisma.user.create({ data: { name: 'Ramesh Kumar', email: 'technician', password: await hash('technician'), role: 'TECHNICIAN', departmentId: electrical.id } })
-  const student = await prisma.user.create({ data: { name: 'John Doe', email: 'student', password: await hash('student'), role: 'USER', userGroup: 'STUDENT' } })
-  const staff = await prisma.user.create({ data: { name: 'Campus Staff', email: 'staff', password: await hash('staff'), role: 'USER', userGroup: 'STAFF' } })
+  const admin = await prisma.user.create({ data: { name: 'Administrator', email: 'admin@gbu.ac.in', password: await hash(PW), role: 'ADMIN', userGroup: 'STAFF' } })
+  const officer = await prisma.user.create({ data: { name: 'Civil Officer', email: 'officer.civil@gbu.ac.in', password: await hash(PW), role: 'OFFICER', departmentId: civil.id } })
+  const tech = await prisma.user.create({ data: { name: 'Civil Technician', email: 'tech.ramesh@gbu.ac.in', password: await hash(PW), role: 'TECHNICIAN', departmentId: civil.id } })
+  const storeOfficer = await prisma.user.create({ data: { name: 'Store Officer', email: 'store@gbu.ac.in', password: await hash(PW), role: 'OFFICER', departmentId: civil.id } })
+  const student = await prisma.user.create({ data: { name: 'Aditi', email: 'student.aditi@gbu.ac.in', password: await hash(PW), role: 'USER', userGroup: 'STUDENT' } })
 
   // sample complaints
   const c1 = await prisma.complaint.create({
@@ -103,7 +104,7 @@ async function main() {
   const c2 = await prisma.complaint.create({
     data: {
       complaintNo: 'C-1002',
-      reporterId: staff.id,
+      reporterId: student.id,
       departmentId: civil.id,
       buildingId: academic1.id,
       roomId: r102.id,

@@ -12,7 +12,7 @@ Last updated: Phase 3 complete. All three phases (MVP build, closure loop + admi
 
 - `USER`, `OFFICER`, `TECHNICIAN`, `ADMIN` (role-based route guards).
 - `userGroup`: `STUDENT | STAFF | FACULTY` (attribute on USER, not a role).
-- Demo accounts: `superadmin/superadmin` (ADMIN), `officer/officer` (OFFICER), `technician/technician` (TECHNICIAN), `student/student` (USER/STUDENT), `staff/staff` (USER/STAFF).
+- Demo accounts (password `Password@123`): `admin@gbu.ac.in` (ADMIN), `officer.civil@gbu.ac.in` (OFFICER), `tech.ramesh@gbu.ac.in` (TECHNICIAN), `store@gbu.ac.in` (OFFICER/Store), `student.aditi@gbu.ac.in` (USER/STUDENT).
 
 ## Data model (9 tables)
 

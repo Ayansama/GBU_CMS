@@ -16,7 +16,7 @@ describe('auth', () => {
     expect(res.status).toBe(401)
   })
   it('logs in demo officer', async () => {
-    const res = await request(app).post('/api/auth/login').send({ username: 'officer', password: 'officer' })
+    const res = await request(app).post('/api/auth/login').send({ username: 'officer.civil@gbu.ac.in', password: 'Password@123' })
     expect(res.status).toBe(200)
     expect(res.body.user.role).toBe('OFFICER')
   })
