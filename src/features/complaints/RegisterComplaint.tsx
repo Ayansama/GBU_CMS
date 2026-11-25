@@ -5,7 +5,7 @@ import { Button } from '../../components/ui/button'
 import { Input } from '../../components/ui/input'
 import { Label } from '../../components/ui/label'
 import { Textarea } from '../../components/ui/textarea'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select'
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '../../components/ui/select'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { CheckCircle, Upload, AlertCircle, Tag, FileText } from 'lucide-react'
 import { api } from '../../api/client'
@@ -33,7 +33,6 @@ export function RegisterComplaint() {
   const [selectedCategory, setSelectedCategory] = useState('')
   const [selectedPriority, setSelectedPriority] = useState('')
   const [description, setDescription] = useState('')
-  const [departmentId, setDepartmentId] = useState('')
   const [buildingId, setBuildingId] = useState('')
   const [roomId, setRoomId] = useState('')
   const [locationText, setLocationText] = useState('')
@@ -45,7 +44,6 @@ export function RegisterComplaint() {
   const location = useLocation()
   const dashboardPath = location.pathname.startsWith('/staff') ? '/staff' : '/dashboard'
 
-  const { data: departments } = useQuery({ queryKey: ['departments'], queryFn: () => api('/api/departments') })
   const { data: buildings } = useQuery({ queryKey: ['buildings'], queryFn: () => api('/api/buildings') })
   const { data: rooms } = useQuery({
     queryKey: ['rooms', buildingId],
@@ -55,7 +53,7 @@ export function RegisterComplaint() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!departmentId || !selectedCategory || !selectedPriority || !description) {
+    if (!selectedCategory || !selectedPriority || !description) {
       setError('Please complete all required fields.')
       return
     }
@@ -63,7 +61,6 @@ export function RegisterComplaint() {
     setError(null)
     try {
       const form = new FormData()
-      form.append('departmentId', departmentId)
       if (buildingId) form.append('buildingId', buildingId)
       if (roomId) form.append('roomId', roomId)
       if (locationText) form.append('locationText', locationText)
@@ -99,7 +96,7 @@ export function RegisterComplaint() {
         </div>
         <div className="flex flex-col gap-3">
           <Button onClick={() => navigate(dashboardPath)} className="w-full">Back to Dashboard</Button>
-          <Button variant="outline" onClick={() => { setSubmitted(false); setStep(1); setSelectedCategory(''); setSelectedPriority(''); setFileName(null); setFile(null); setDescription(''); setDepartmentId(''); setBuildingId(''); setRoomId(''); setLocationText('') }} className="w-full">
+          <Button variant="outline" onClick={() => { setSubmitted(false); setStep(1); setSelectedCategory(''); setSelectedPriority(''); setFileName(null); setFile(null); setDescription(''); setBuildingId(''); setRoomId(''); setLocationText('') }} className="w-full">
             Submit Another
           </Button>
         </div>
@@ -213,24 +210,25 @@ export function RegisterComplaint() {
 
             {step === 2 && (
               <>
-                {/* Department */}
-                <div className="space-y-2">
-                  <Label className="text-sm font-semibold text-slate-700">Department *</Label>
-                  <Select value={departmentId} onValueChange={(v) => setDepartmentId(v ?? '')} required>
-                    <SelectTrigger className="h-11"><SelectValue placeholder="Select department" /></SelectTrigger>
-                    <SelectContent>
-                      {(departments || []).map((d: any) => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </div>
-
                 {/* Building */}
                 <div className="space-y-2">
                   <Label className="text-sm font-semibold text-slate-700">Building</Label>
                   <Select value={buildingId} onValueChange={(v) => { setBuildingId(v ?? ''); setRoomId('') }} >
                     <SelectTrigger className="h-11"><SelectValue placeholder="Select building (optional)" /></SelectTrigger>
                     <SelectContent>
-                      {(buildings || []).map((b: any) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
+                      {Object.entries(
+                        (buildings || []).reduce((acc: any, b: any) => {
+                          const cat = b.category || 'Other'
+                          if (!acc[cat]) acc[cat] = []
+                          acc[cat].push(b)
+                          return acc
+                        }, {})
+                      ).map(([cat, bs]: any) => (
+                        <SelectGroup key={cat}>
+                          <SelectLabel>{cat}</SelectLabel>
+                          {(bs as any[]).map((b: any) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
+                        </SelectGroup>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
@@ -306,7 +304,6 @@ export function RegisterComplaint() {
                   {[
                     { label: 'Category', value: CATEGORIES.find(c => c.value === selectedCategory)?.label || '—' },
                     { label: 'Priority', value: selectedPriority || '—' },
-                    { label: 'Department', value: (departments || []).find((d:any)=>d.id===departmentId)?.name || '—' },
                    { label: 'Attachment', value: fileName || 'None' },
                   ].map(row => (
                     <div key={row.label} className="flex items-center justify-between">

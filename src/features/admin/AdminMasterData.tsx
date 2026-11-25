@@ -5,6 +5,8 @@ import { Button } from '../../components/ui/button'
 import { Input } from '../../components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card'
 
+const BUILDING_CATEGORIES = ['Academic Buildings', "Boys' Hostels", "Girls' Hostels", 'Research Scholar Accommodation', 'Faculty & Staff Housing', 'Administration & Central Landmarks', 'Sports, Utilities & Campus Amenities']
+
 type Tab = 'departments' | 'buildings' | 'rooms'
 
 export function AdminMasterData() {
@@ -13,6 +15,7 @@ export function AdminMasterData() {
   const [name, setName] = useState('')
   const [deptId, setDeptId] = useState('')
   const [buildingId, setBuildingId] = useState('')
+  const [category, setCategory] = useState('')
 
   const { data: departments = [] } = useQuery({ queryKey: ['departments'], queryFn: () => api('/api/departments') })
   const { data: buildings = [] } = useQuery({ queryKey: ['buildings'], queryFn: () => api('/api/buildings') })
@@ -27,8 +30,8 @@ export function AdminMasterData() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['departments'] }),
   })
   const createBuilding = useMutation({
-    mutationFn: () => api('/api/buildings', { method: 'POST', body: JSON.stringify({ name, departmentId: deptId || null }) }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['buildings'] }); setName('') },
+    mutationFn: () => api('/api/buildings', { method: 'POST', body: JSON.stringify({ name, category: category || null, departmentId: deptId || null }) }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['buildings'] }); setName(''); setCategory('') },
   })
   const deleteBuilding = useMutation({
     mutationFn: (id: string) => api(`/api/buildings/${id}`, { method: 'DELETE' }),
@@ -88,12 +91,19 @@ export function AdminMasterData() {
                 <option value="">Department (optional)</option>
                 {(departments as any[]).map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
               </select>
+              <select value={category} onChange={e => setCategory(e.target.value)} className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm">
+                <option value="">Category (optional)</option>
+                {BUILDING_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+              </select>
               <Button onClick={() => name.trim() && createBuilding.mutate()} disabled={!name.trim()}>Add</Button>
             </div>
             <ul className="divide-y divide-slate-100">
               {(buildings as any[]).map(b => (
                 <li key={b.id} className="flex items-center justify-between py-2">
-                  <span className="text-sm font-medium text-slate-800">{b.name}</span>
+                  <div>
+                    <span className="text-sm font-medium text-slate-800">{b.name}</span>
+                    {b.category && <span className="ml-2 text-xs text-slate-400">{b.category}</span>}
+                  </div>
                   <Button variant="outline" size="sm" onClick={() => deleteBuilding.mutate(b.id)}>Delete</Button>
                 </li>
               ))}

@@ -7,7 +7,7 @@ import { requireAuth, requireRole, type AuthRequest } from '../middleware/auth.j
 const router = Router()
 router.use(requireAuth)
 
-const schema = z.object({ name: z.string().min(1), departmentId: z.string().optional().nullable() })
+const schema = z.object({ name: z.string().min(1), category: z.string().optional().nullable(), departmentId: z.string().optional().nullable() })
 
 router.get('/', async (_req, res, next) => {
   try { res.json(await prisma.building.findMany({ include: { department: true }, orderBy: { name: 'asc' } })) }
@@ -17,7 +17,7 @@ router.get('/', async (_req, res, next) => {
 router.post('/', requireRole('ADMIN'), async (req: AuthRequest, res, next) => {
   try {
     const data = schema.parse(req.body)
-    const b = await prisma.building.create({ data: { name: data.name, departmentId: data.departmentId ?? null } })
+    const b = await prisma.building.create({ data: { name: data.name, category: data.category ?? null, departmentId: data.departmentId ?? null } })
     await audit({ userId: req.user!.id, action: 'CREATE', entity: 'Building', entityId: b.id, detail: b.name })
     res.status(201).json(b)
   } catch (e) { next(e) }
@@ -26,7 +26,7 @@ router.post('/', requireRole('ADMIN'), async (req: AuthRequest, res, next) => {
 router.patch('/:id', requireRole('ADMIN'), async (req: AuthRequest, res, next) => {
   try {
     const data = schema.parse(req.body)
-    const b = await prisma.building.update({ where: { id: req.params.id as string }, data: { name: data.name, departmentId: data.departmentId ?? null } })
+    const b = await prisma.building.update({ where: { id: req.params.id as string }, data: { name: data.name, category: data.category ?? null, departmentId: data.departmentId ?? null } })
     await audit({ userId: req.user!.id, action: 'UPDATE', entity: 'Building', entityId: b.id, detail: b.name })
     res.json(b)
   } catch (e) { next(e) }

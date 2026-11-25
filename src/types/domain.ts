@@ -15,7 +15,7 @@ export interface User {
 }
 
 export interface Department { id: string; name: string }
-export interface Building { id: string; name: string; departmentId?: string | null }
+export interface Building { id: string; name: string; category?: string | null; departmentId?: string | null }
 export interface Room { id: string; name: string; buildingId: string }
 
 export interface Complaint {

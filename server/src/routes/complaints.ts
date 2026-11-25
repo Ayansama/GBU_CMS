@@ -11,7 +11,7 @@ const router = Router()
 router.use(requireAuth)
 
 const createSchema = z.object({
-  departmentId: z.string().min(1),
+  departmentId: z.string().optional().nullable(),
   buildingId: z.string().optional().nullable(),
   roomId: z.string().optional().nullable(),
   locationText: z.string().optional(),
@@ -33,12 +33,20 @@ router.post('/', upload.single('photo'), async (req: AuthRequest, res, next) => 
   try {
     const body = typeof req.body.data === 'string' ? JSON.parse(req.body.data) : req.body
     const data = createSchema.parse(body)
+    let departmentId = data.departmentId ?? null
+    if (!departmentId) {
+      const cat = (data.category || '').toLowerCase()
+      const deptName = cat.includes('horticulture') ? 'Horticulture' : cat.includes('electrical') ? 'Electrical Maintenance' : 'Civil Maintenance'
+      const dept = await prisma.department.findFirst({ where: { name: deptName } }) ?? await prisma.department.findFirst()
+      departmentId = dept?.id ?? null
+    }
+    if (!departmentId) return res.status(400).json({ message: 'No department available' })
     const complaintNo = await nextComplaintNo()
     const complaint = await prisma.complaint.create({
       data: {
         complaintNo,
         reporterId: req.user!.id,
-        departmentId: data.departmentId,
+        departmentId,
         buildingId: data.buildingId ?? null,
         roomId: data.roomId ?? null,
         locationText: data.locationText ?? null,
