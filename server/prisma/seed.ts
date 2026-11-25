@@ -3,6 +3,50 @@ import bcrypt from 'bcryptjs'
 
 const prisma = new PrismaClient()
 
+const GBU_BUILDINGS = [
+  'School of Management',
+  'School of Biotechnology',
+  'School of Information & Communication Technology',
+  'School of Engineering',
+  'School of Humanities & Social Sciences',
+  'School of Vocational Studies & Applied Sciences',
+  'School of Law, Justice & Governance',
+  'School of Buddhist Studies & Civilization',
+  'Sant Ravidas Boys Hostel',
+  'Sant Kabir Das Boys Hostel',
+  'Birsa Munda Boys Hostel',
+  'Ram Sharan Das Boys Hostel',
+  'Shri Narayan Guru Boys Hostel',
+  'Tulsidas Boys Hostel',
+  'Guru Ghasi Das Boys Hostel',
+  'Malik Mohammad Jaysi Boys Hostel',
+  'Munshi Premchand Boys Hostel',
+  'Raheem Boys Hostel',
+  'Maharshi Valmiki Boys Hostel',
+  'Shri Chhatrapati Shahu Ji Maharaj Boys Hostel',
+  'Savitri Bai Phule Girls Hostel',
+  'Rani Laxmi Bai Girls Hostel',
+  'Ramabai Ambedkar Girls Hostel',
+  'Mahamaya Girls Hostel',
+  'Mahadevi Verma Girls Hostel',
+  'Ismat Chughtai Girls Hostel',
+  'Married Research Scholars Hostel',
+  'Panchsheel Avasiya Parisar',
+  'Faculty and Staff Club',
+  'University Guest House & International Centre',
+  'Administrative Building',
+  'Bodhisattva Dr. Bhim Rao Ambedkar Library (Pustakalaya)',
+  'Manyawar Kanshi Ram Auditorium',
+  'Mahatma Jyotiba Phule Vipassana Dhyaan Kendra',
+  'International Convention Centre',
+  'Central Computer Centre & Corporate Relations Cell',
+  'Eklavya Sports Complex',
+  'University Dispensary',
+  'Shopping Complex & Utility Centres',
+  'Punjab National Bank (PNB) Branch',
+  'India Post Office',
+]
+
 async function main() {
   // wipe
   await prisma.feedback.deleteMany()
@@ -19,10 +63,16 @@ async function main() {
   const electrical = await prisma.department.create({ data: { name: 'Electrical Maintenance' } })
   const horti = await prisma.department.create({ data: { name: 'Horticulture' } })
 
-  const hostelA = await prisma.building.create({ data: { name: 'Hostel A', departmentId: civil.id } })
-  const academic1 = await prisma.building.create({ data: { name: 'Academic Block 1', departmentId: electrical.id } })
-  const library = await prisma.building.create({ data: { name: 'Library Building', departmentId: civil.id } })
-  const sports = await prisma.building.create({ data: { name: 'Sports Complex', departmentId: horti.id } })
+  // seed all GBU buildings (locations where complaints can be lodged)
+  const buildings = await Promise.all(
+    GBU_BUILDINGS.map(name => prisma.building.create({ data: { name } }))
+  )
+  const byName = (n: string) => buildings.find(b => b.name === n)!
+
+  const hostelA = byName('Sant Ravidas Boys Hostel')
+  const academic1 = byName('School of Engineering')
+  const library = byName('Bodhisattva Dr. Bhim Rao Ambedkar Library (Pustakalaya)')
+  const sports = byName('Eklavya Sports Complex')
 
   const r204 = await prisma.room.create({ data: { name: 'Room 204', buildingId: hostelA.id } })
   const r102 = await prisma.room.create({ data: { name: 'Room 102', buildingId: academic1.id } })
@@ -79,9 +129,16 @@ async function main() {
     },
   })
 
-  await prisma.auditLog.create({ data: { userId: admin.id, action: 'SEED', entity: 'System', detail: 'Initial seed data' } })
+  await prisma.auditLog.create({ data: { userId: admin.id, action: 'SEED', entity: 'System', detail: 'Initial seed data (GBU buildings)' } })
 
-  console.log('Seeded. Complaints:', c1.complaintNo, c2.complaintNo)
+  // reset complaint counter to match seeded max
+  await prisma.complaintCounter.upsert({
+    where: { id: 'singleton' },
+    update: { seq: 1003 },
+    create: { id: 'singleton', seq: 1003 },
+  })
+
+  console.log('Seeded. Buildings:', buildings.length, 'Complaints:', c1.complaintNo, c2.complaintNo)
 }
 
 main().catch(e => { console.error(e); process.exit(1) }).finally(() => prisma.$disconnect())
