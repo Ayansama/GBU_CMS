@@ -133,6 +133,7 @@ SLA targets: HIGH 24h, MEDIUM 48h, LOW 72h. Reopen window 7 days.
 - Buildings now carry a `category` field (from the GBU list) and the complaint form presents them grouped by category (optgroup). The Department field was removed from the complaint form; the handling department is auto-derived from the complaint category on the server.
 - Complaint registration form updated: category selection replaced with a department dropdown with hover-based subcategory submenu (Civil/Electrical/Horticulture); priority replaced with dropdown; new mandatory Campus Region dropdown added before Building. Complaint model gained `subcategory` and `region` columns.
 - Region-based building dropdown: Building model gained `region` field; API `GET /api/buildings?region=` filters; seed maps all 41 buildings to regions; building dropdown disabled until region selected, shows empty-state message for regions with no buildings, resets on region change, building now mandatory. SelectValue displays selected names via render function.
+- Room selection removed from complaint registration form (Room dropdown and rooms query removed); location step now: Region → Building → Location text → Upload.
 
 ## Not built (out of scope / deferred)
 
