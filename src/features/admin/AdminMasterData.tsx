@@ -4,8 +4,7 @@ import { api } from '../../api/client'
 import { Button } from '../../components/ui/button'
 import { Input } from '../../components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card'
-
-const CAMPUS_REGIONS = ['Hostels', 'Faculty Blocks', 'Academic Buildings', 'Administrative Buildings', 'Library', 'Sports Complex and Sports Grounds', 'Auditorium', 'Guest House', 'Residential Areas', 'VC/Faculty Residences', 'Roads and Campus Infrastructure', 'Gardens and Green Areas', 'Cafeteria/Mess Areas', 'Shopping/Commercial Areas', 'Other University Facilities']
+import { CAMPUS_REGIONS } from '../../lib/campus'
 
 const BUILDING_CATEGORIES = ['Academic Buildings', "Boys' Hostels", "Girls' Hostels", 'Research Scholar Accommodation', 'Faculty & Staff Housing', 'Administration & Central Landmarks', 'Sports, Utilities & Campus Amenities']
 

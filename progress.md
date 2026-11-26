@@ -135,6 +135,7 @@ SLA targets: HIGH 24h, MEDIUM 48h, LOW 72h. Reopen window 7 days.
 - Region-based building dropdown: Building model gained `region` field; API `GET /api/buildings?region=` filters; seed maps all 41 buildings to regions; building dropdown disabled until region selected, shows empty-state message for regions with no buildings, resets on region change, building now mandatory. SelectValue displays selected names via render function.
 - Room selection removed from complaint registration form (Room dropdown and rooms query removed); location step now: Region → Building → Location text → Upload.
 - Attach Photo/Evidence section removed from complaint registration form (file upload, drag-and-drop, and photo payload removed). Location step now: Region → Building → Location text.
+- Region → building mapping hardened: canonical mapping now lives in `server/src/lib/campus.ts` (single source for API, seed, and startup sync). `server/src/lib/campusSync.ts` upserts all 41 buildings on API startup, repairing legacy rows whose `region` was `NULL` after the migration. Seed is idempotent (upsert by unique building name). `GET /api/buildings?region=` also falls back to canonical building names for rows with a missing region, and `GET /api/buildings/regions` returns all 15 regions with live counts. Frontend uses a single `src/lib/campus.ts` region list, shows loading/empty states, disables Building while loading or when the region has no buildings, and resets the building when the region changes.
 
 ## Not built (out of scope / deferred)
 

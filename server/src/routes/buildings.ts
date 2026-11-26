@@ -3,17 +3,37 @@ import { z } from 'zod'
 import { prisma } from '../lib/prisma.js'
 import { audit } from '../lib/audit.js'
 import { requireAuth, requireRole, type AuthRequest } from '../middleware/auth.js'
+import { CAMPUS_REGIONS, buildingNamesForRegion } from '../lib/campus.js'
 
 const router = Router()
 router.use(requireAuth)
 
 const schema = z.object({ name: z.string().min(1), category: z.string().optional().nullable(), region: z.string().optional().nullable(), departmentId: z.string().optional().nullable() })
 
+// Canonical region list with live building counts. Always returns all 15 regions,
+// including regions that currently have no mapped buildings.
+router.get('/regions', async (_req, res, next) => {
+  try {
+    const grouped = await prisma.building.groupBy({ by: ['region'], _count: { _all: true } })
+    const counts = new Map(grouped.map((g) => [g.region, g._count._all]))
+    res.json(CAMPUS_REGIONS.map((name) => ({ name, count: counts.get(name) ?? 0 })))
+  } catch (e) { next(e) }
+})
+
 router.get('/', async (req, res, next) => {
   try {
-    const { region } = req.query as { region?: string }
+    const rawRegion = typeof req.query.region === 'string' ? req.query.region.trim() : ''
     const where: any = {}
-    if (region) where.region = region
+
+    if (rawRegion) {
+      // Match the stored region, and also fall back to the canonical building
+      // names so legacy rows with a NULL region still resolve correctly.
+      const canonicalNames = buildingNamesForRegion(rawRegion)
+      where.OR = canonicalNames.length > 0
+        ? [{ region: rawRegion }, { name: { in: canonicalNames } }]
+        : [{ region: rawRegion }]
+    }
+
     res.json(await prisma.building.findMany({ where, include: { department: true }, orderBy: { name: 'asc' } }))
   } catch (e) { next(e) }
 })

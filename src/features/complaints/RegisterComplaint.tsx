@@ -9,29 +9,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { useLocation, useNavigate } from 'react-router-dom'
 import { CheckCircle, AlertCircle, Tag, FileText, ChevronRight } from 'lucide-react'
 import { api } from '../../api/client'
+import { CAMPUS_REGIONS } from '../../lib/campus'
+import type { Building } from '../../types/domain'
 
 const PRIORITY_OPTIONS = [
   { value: 'low', label: 'Low', desc: 'Can wait a few days' },
   { value: 'medium', label: 'Medium', desc: 'Should be fixed soon' },
   { value: 'high', label: 'High', desc: 'Urgent, affects daily use' },
-]
-
-const CAMPUS_REGIONS = [
-  'Hostels',
-  'Faculty Blocks',
-  'Academic Buildings',
-  'Administrative Buildings',
-  'Library',
-  'Sports Complex and Sports Grounds',
-  'Auditorium',
-  'Guest House',
-  'Residential Areas',
-  'VC/Faculty Residences',
-  'Roads and Campus Infrastructure',
-  'Gardens and Green Areas',
-  'Cafeteria/Mess Areas',
-  'Shopping/Commercial Areas',
-  'Other University Facilities',
 ]
 
 interface MaintenanceDept { name: string; subcategories: string[] }
@@ -90,10 +74,11 @@ export function RegisterComplaint() {
   const location = useLocation()
   const dashboardPath = location.pathname.startsWith('/staff') ? '/staff' : '/dashboard'
 
-  const { data: buildings = [], isFetching: buildingsFetching } = useQuery({
+  const { data: buildings = [], isFetching: buildingsFetching } = useQuery<Building[]>({
     queryKey: ['buildings', region],
-    queryFn: () => api(`/api/buildings?region=${encodeURIComponent(region)}`),
+    queryFn: () => api<Building[]>(`/api/buildings?region=${encodeURIComponent(region)}`),
     enabled: !!region,
+    staleTime: 60_000,
   })
 
   const activeDept = hoveredDept || expandedDept
@@ -309,16 +294,36 @@ export function RegisterComplaint() {
                   </Select>
                 </div>
 
-                {/* Building */}
+                {/* Building (dependent on Campus Region) */}
                 <div className="space-y-2">
                   <Label className="text-sm font-semibold text-slate-700">Building *</Label>
-                  <Select value={buildingId} onValueChange={(v) => setBuildingId(v ?? '')} disabled={!region || (buildings as any[]).length === 0}>
-                    <SelectTrigger className="h-11"><SelectValue>{(v: string) => v ? ((buildings as any[]).find((b:any)=>b.id===v)?.name || v) : (!region ? "Select campus region first" : "Select building")}</SelectValue></SelectTrigger>
+                  <Select
+                    value={buildingId}
+                    onValueChange={(v) => setBuildingId(v ?? '')}
+                    disabled={!region || buildingsFetching || buildings.length === 0}
+                  >
+                    <SelectTrigger className="h-11">
+                      <SelectValue>
+                        {(v: string) =>
+                          v
+                            ? buildings.find((b) => b.id === v)?.name || v
+                            : !region
+                              ? 'Select a campus region first'
+                              : buildingsFetching
+                                ? 'Loading buildings…'
+                                : 'Select building'}
+                      </SelectValue>
+                    </SelectTrigger>
                     <SelectContent>
-                      {(buildings as any[]).map((b: any) => <SelectItem key={b.id} value={b.id} label={b.name}>{b.name}</SelectItem>)}
+                      {buildings.map((b) => (
+                        <SelectItem key={b.id} value={b.id} label={b.name}>{b.name}</SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
-                  {region && !buildingsFetching && (buildings as any[]).length === 0 && (
+                  {region && buildingsFetching && (
+                    <p className="text-xs text-slate-500">Loading buildings…</p>
+                  )}
+                  {region && !buildingsFetching && buildings.length === 0 && (
                     <p className="text-xs text-slate-500">No buildings currently available in this region.</p>
                   )}
                 </div>
@@ -340,7 +345,7 @@ export function RegisterComplaint() {
                     { label: 'Category', value: category ? `${category} — ${subcategory}` : '—' },
                     { label: 'Priority', value: selectedPriority || '—' },
                     { label: 'Campus Region', value: region || '—' },
-                    { label: 'Building', value: (buildings || []).find((b: any) => b.id === buildingId)?.name || '—' },
+                    { label: 'Building', value: buildings.find((b) => b.id === buildingId)?.name || '—' },
                   ].map(row => (
                     <div key={row.label} className="flex items-center justify-between">
                       <span className="text-xs text-slate-400 font-medium">{row.label}</span>
