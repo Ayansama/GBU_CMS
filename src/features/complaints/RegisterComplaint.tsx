@@ -53,7 +53,6 @@ export function RegisterComplaint() {
   const [subcategory, setSubcategory] = useState('') // specific issue
   const [region, setRegion] = useState('')
   const [buildingId, setBuildingId] = useState('')
-  const [roomId, setRoomId] = useState('')
   const [locationText, setLocationText] = useState('')
   const [dragOver, setDragOver] = useState(false)
   const [file, setFile] = useState<File | null>(null)
@@ -99,11 +98,6 @@ export function RegisterComplaint() {
     queryFn: () => api(`/api/buildings?region=${encodeURIComponent(region)}`),
     enabled: !!region,
   })
-  const { data: rooms } = useQuery({
-    queryKey: ['rooms', buildingId],
-    queryFn: () => api(`/api/rooms?buildingId=${buildingId}`),
-    enabled: !!buildingId,
-  })
 
   const activeDept = hoveredDept || expandedDept
   const activeDeptObj = MAINTENANCE_DEPARTMENTS.find(d => d.name === activeDept) || null
@@ -132,7 +126,6 @@ export function RegisterComplaint() {
       form.append('description', description)
       form.append('region', region)
       if (buildingId) form.append('buildingId', buildingId)
-      if (roomId) form.append('roomId', roomId)
       if (locationText) form.append('locationText', locationText)
       if (file) form.append('photo', file)
       const res = await (await fetch('/api/complaints', { method: 'POST', credentials: 'include', body: form })).json()
@@ -163,7 +156,7 @@ export function RegisterComplaint() {
         </div>
         <div className="flex flex-col gap-3">
           <Button onClick={() => navigate(dashboardPath)} className="w-full">Back to Dashboard</Button>
-          <Button variant="outline" onClick={() => { setSubmitted(false); setStep(1); setSelectedPriority(''); setFileName(null); setFile(null); setDescription(''); setCategory(''); setSubcategory(''); setRegion(''); setBuildingId(''); setRoomId(''); setLocationText('') }} className="w-full">
+          <Button variant="outline" onClick={() => { setSubmitted(false); setStep(1); setSelectedPriority(''); setFileName(null); setFile(null); setDescription(''); setCategory(''); setSubcategory(''); setRegion(''); setBuildingId(''); setLocationText('') }} className="w-full">
             Submit Another
           </Button>
         </div>
@@ -312,7 +305,7 @@ export function RegisterComplaint() {
                 {/* Campus Region */}
                 <div className="space-y-2">
                   <Label className="text-sm font-semibold text-slate-700">Campus Region *</Label>
-                  <Select value={region} onValueChange={(v) => { setRegion(v ?? ''); setBuildingId(''); setRoomId('') }} required>
+                  <Select value={region} onValueChange={(v) => { setRegion(v ?? ''); setBuildingId('') }} required>
                     <SelectTrigger className="h-11"><SelectValue>{(v: string) => v || "Select campus region"}</SelectValue></SelectTrigger>
                     <SelectContent>
                       {CAMPUS_REGIONS.map(r => <SelectItem key={r} value={r} label={r}>{r}</SelectItem>)}
@@ -323,7 +316,7 @@ export function RegisterComplaint() {
                 {/* Building */}
                 <div className="space-y-2">
                   <Label className="text-sm font-semibold text-slate-700">Building *</Label>
-                  <Select value={buildingId} onValueChange={(v) => { setBuildingId(v ?? ''); setRoomId('') }} disabled={!region || (buildings as any[]).length === 0}>
+                  <Select value={buildingId} onValueChange={(v) => setBuildingId(v ?? '')} disabled={!region || (buildings as any[]).length === 0}>
                     <SelectTrigger className="h-11"><SelectValue>{(v: string) => v ? ((buildings as any[]).find((b:any)=>b.id===v)?.name || v) : (!region ? "Select campus region first" : "Select building")}</SelectValue></SelectTrigger>
                     <SelectContent>
                       {(buildings as any[]).map((b: any) => <SelectItem key={b.id} value={b.id} label={b.name}>{b.name}</SelectItem>)}
@@ -333,19 +326,6 @@ export function RegisterComplaint() {
                     <p className="text-xs text-slate-500">No buildings currently available in this region.</p>
                   )}
                 </div>
-
-                {/* Room */}
-                {buildingId && (
-                  <div className="space-y-2">
-                    <Label className="text-sm font-semibold text-slate-700">Room</Label>
-                    <Select value={roomId} onValueChange={(v) => setRoomId(v ?? '')}>
-                      <SelectTrigger className="h-11"><SelectValue placeholder="Select room (optional)" /></SelectTrigger>
-                      <SelectContent>
-                        {(rooms || []).map((r: any) => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                )}
 
                 {/* Specific Location */}
                 <div className="space-y-2">
