@@ -7,7 +7,7 @@ import { Label } from '../../components/ui/label'
 import { Textarea } from '../../components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { CheckCircle, Upload, AlertCircle, Tag, FileText, ChevronRight } from 'lucide-react'
+import { CheckCircle, AlertCircle, Tag, FileText, ChevronRight } from 'lucide-react'
 import { api } from '../../api/client'
 
 const PRIORITY_OPTIONS = [
@@ -54,9 +54,6 @@ export function RegisterComplaint() {
   const [region, setRegion] = useState('')
   const [buildingId, setBuildingId] = useState('')
   const [locationText, setLocationText] = useState('')
-  const [dragOver, setDragOver] = useState(false)
-  const [file, setFile] = useState<File | null>(null)
-  const [fileName, setFileName] = useState<string | null>(null)
   const [step, setStep] = useState(1)
 
   // category dropdown state
@@ -127,7 +124,6 @@ export function RegisterComplaint() {
       form.append('region', region)
       if (buildingId) form.append('buildingId', buildingId)
       if (locationText) form.append('locationText', locationText)
-      if (file) form.append('photo', file)
       const res = await (await fetch('/api/complaints', { method: 'POST', credentials: 'include', body: form })).json()
       if (res?.complaintNo) setTicketId(res.complaintNo)
       else if (res?.id) setTicketId(res.id)
@@ -156,7 +152,7 @@ export function RegisterComplaint() {
         </div>
         <div className="flex flex-col gap-3">
           <Button onClick={() => navigate(dashboardPath)} className="w-full">Back to Dashboard</Button>
-          <Button variant="outline" onClick={() => { setSubmitted(false); setStep(1); setSelectedPriority(''); setFileName(null); setFile(null); setDescription(''); setCategory(''); setSubcategory(''); setRegion(''); setBuildingId(''); setLocationText('') }} className="w-full">
+          <Button variant="outline" onClick={() => { setSubmitted(false); setStep(1); setSelectedPriority(''); setDescription(''); setCategory(''); setSubcategory(''); setRegion(''); setBuildingId(''); setLocationText('') }} className="w-full">
             Submit Another
           </Button>
         </div>
@@ -333,46 +329,6 @@ export function RegisterComplaint() {
                   <Input placeholder="e.g. Room 204, 2nd Floor" className="h-11" value={locationText} onChange={e => setLocationText(e.target.value)} />
                 </div>
 
-                {/* File Upload */}
-                <div className="space-y-2">
-                  <Label className="text-sm font-semibold text-slate-700">Attach Photo / Evidence (Optional)</Label>
-                  <div
-                    className={`border-2 border-dashed rounded-xl p-8 text-center transition-colors cursor-pointer ${
-                      dragOver ? 'border-primary bg-primary/5' : 'border-slate-200 hover:border-slate-300'
-                    }`}
-                    onDragOver={e => { e.preventDefault(); setDragOver(true) }}
-                    onDragLeave={() => setDragOver(false)}
-                    onDrop={e => {
-                      e.preventDefault()
-                      setDragOver(false)
-                      const f = e.dataTransfer.files[0]
-                      if (f) { setFile(f); setFileName(f.name) }
-                    }}
-                    onClick={() => document.getElementById('file-upload')?.click()}
-                  >
-                    {fileName ? (
-                      <div className="flex items-center justify-center gap-2 text-primary font-medium">
-                        <CheckCircle className="w-5 h-5" /> {fileName}
-                      </div>
-                    ) : (
-                      <>
-                        <Upload className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                        <p className="text-sm text-slate-500 font-medium">Drag & drop or <span className="text-primary">browse</span></p>
-                        <p className="text-xs text-slate-400 mt-1">PNG, JPG, PDF up to 10MB</p>
-                      </>
-                    )}
-                    <input
-                      id="file-upload"
-                      type="file"
-                      className="hidden"
-                      accept="image/*,.pdf"
-                      onChange={e => {
-                        const f = e.target.files?.[0]
-                        if (f) { setFile(f); setFileName(f.name) }
-                      }}
-                    />
-                  </div>
-                </div>
               </>
             )}
 
@@ -385,7 +341,6 @@ export function RegisterComplaint() {
                     { label: 'Priority', value: selectedPriority || '—' },
                     { label: 'Campus Region', value: region || '—' },
                     { label: 'Building', value: (buildings || []).find((b: any) => b.id === buildingId)?.name || '—' },
-                    { label: 'Attachment', value: fileName || 'None' },
                   ].map(row => (
                     <div key={row.label} className="flex items-center justify-between">
                       <span className="text-xs text-slate-400 font-medium">{row.label}</span>
