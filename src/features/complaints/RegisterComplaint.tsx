@@ -94,7 +94,11 @@ export function RegisterComplaint() {
   const location = useLocation()
   const dashboardPath = location.pathname.startsWith('/staff') ? '/staff' : '/dashboard'
 
-  const { data: buildings } = useQuery({ queryKey: ['buildings'], queryFn: () => api('/api/buildings') })
+  const { data: buildings = [], isFetching: buildingsFetching } = useQuery({
+    queryKey: ['buildings', region],
+    queryFn: () => api(`/api/buildings?region=${encodeURIComponent(region)}`),
+    enabled: !!region,
+  })
   const { data: rooms } = useQuery({
     queryKey: ['rooms', buildingId],
     queryFn: () => api(`/api/rooms?buildingId=${buildingId}`),
@@ -114,7 +118,7 @@ export function RegisterComplaint() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!category || !subcategory || !selectedPriority || !description || !region) {
+    if (!category || !subcategory || !selectedPriority || !description || !region || !buildingId) {
       setError('Please complete all required fields.')
       return
     }
@@ -279,10 +283,10 @@ export function RegisterComplaint() {
                     <AlertCircle className="w-3.5 h-3.5 text-slate-400" /> Priority Level *
                   </Label>
                   <Select value={selectedPriority} onValueChange={(v) => setSelectedPriority(v ?? '')} required>
-                    <SelectTrigger className="h-11"><SelectValue placeholder="Select priority" /></SelectTrigger>
+                    <SelectTrigger className="h-11"><SelectValue>{(v: string) => v ? (PRIORITY_OPTIONS.find(p=>p.value===v)?.label || v) : "Select priority"}</SelectValue></SelectTrigger>
                     <SelectContent>
                       {PRIORITY_OPTIONS.map(p => (
-                        <SelectItem key={p.value} value={p.value}>{p.label} — {p.desc}</SelectItem>
+                        <SelectItem key={p.value} value={p.value} label={p.label}>{p.label} — {p.desc}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -308,23 +312,26 @@ export function RegisterComplaint() {
                 {/* Campus Region */}
                 <div className="space-y-2">
                   <Label className="text-sm font-semibold text-slate-700">Campus Region *</Label>
-                  <Select value={region} onValueChange={(v) => setRegion(v ?? '')} required>
-                    <SelectTrigger className="h-11"><SelectValue placeholder="Select campus region" /></SelectTrigger>
+                  <Select value={region} onValueChange={(v) => { setRegion(v ?? ''); setBuildingId(''); setRoomId('') }} required>
+                    <SelectTrigger className="h-11"><SelectValue>{(v: string) => v || "Select campus region"}</SelectValue></SelectTrigger>
                     <SelectContent>
-                      {CAMPUS_REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                      {CAMPUS_REGIONS.map(r => <SelectItem key={r} value={r} label={r}>{r}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>
 
                 {/* Building */}
                 <div className="space-y-2">
-                  <Label className="text-sm font-semibold text-slate-700">Building</Label>
-                  <Select value={buildingId} onValueChange={(v) => { setBuildingId(v ?? ''); setRoomId('') }} >
-                    <SelectTrigger className="h-11"><SelectValue placeholder="Select building (optional)" /></SelectTrigger>
+                  <Label className="text-sm font-semibold text-slate-700">Building *</Label>
+                  <Select value={buildingId} onValueChange={(v) => { setBuildingId(v ?? ''); setRoomId('') }} disabled={!region || (buildings as any[]).length === 0}>
+                    <SelectTrigger className="h-11"><SelectValue>{(v: string) => v ? ((buildings as any[]).find((b:any)=>b.id===v)?.name || v) : (!region ? "Select campus region first" : "Select building")}</SelectValue></SelectTrigger>
                     <SelectContent>
-                      {(buildings || []).map((b: any) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
+                      {(buildings as any[]).map((b: any) => <SelectItem key={b.id} value={b.id} label={b.name}>{b.name}</SelectItem>)}
                     </SelectContent>
                   </Select>
+                  {region && !buildingsFetching && (buildings as any[]).length === 0 && (
+                    <p className="text-xs text-slate-500">No buildings currently available in this region.</p>
+                  )}
                 </div>
 
                 {/* Room */}
@@ -433,8 +440,8 @@ export function RegisterComplaint() {
                     setError('Please complete all required fields.')
                     return
                   }
-                  if (step === 2 && !region) {
-                    setError('Please select a campus region.')
+                  if (step === 2 && (!region || !buildingId)) {
+                    setError('Please select a campus region and building.')
                     return
                   }
                   setError(null)

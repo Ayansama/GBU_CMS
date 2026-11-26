@@ -5,6 +5,8 @@ import { Button } from '../../components/ui/button'
 import { Input } from '../../components/ui/input'
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card'
 
+const CAMPUS_REGIONS = ['Hostels', 'Faculty Blocks', 'Academic Buildings', 'Administrative Buildings', 'Library', 'Sports Complex and Sports Grounds', 'Auditorium', 'Guest House', 'Residential Areas', 'VC/Faculty Residences', 'Roads and Campus Infrastructure', 'Gardens and Green Areas', 'Cafeteria/Mess Areas', 'Shopping/Commercial Areas', 'Other University Facilities']
+
 const BUILDING_CATEGORIES = ['Academic Buildings', "Boys' Hostels", "Girls' Hostels", 'Research Scholar Accommodation', 'Faculty & Staff Housing', 'Administration & Central Landmarks', 'Sports, Utilities & Campus Amenities']
 
 type Tab = 'departments' | 'buildings' | 'rooms'
@@ -16,6 +18,7 @@ export function AdminMasterData() {
   const [deptId, setDeptId] = useState('')
   const [buildingId, setBuildingId] = useState('')
   const [category, setCategory] = useState('')
+  const [region, setRegion] = useState('')
 
   const { data: departments = [] } = useQuery({ queryKey: ['departments'], queryFn: () => api('/api/departments') })
   const { data: buildings = [] } = useQuery({ queryKey: ['buildings'], queryFn: () => api('/api/buildings') })
@@ -30,8 +33,8 @@ export function AdminMasterData() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['departments'] }),
   })
   const createBuilding = useMutation({
-    mutationFn: () => api('/api/buildings', { method: 'POST', body: JSON.stringify({ name, category: category || null, departmentId: deptId || null }) }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['buildings'] }); setName(''); setCategory('') },
+    mutationFn: () => api('/api/buildings', { method: 'POST', body: JSON.stringify({ name, category: category || null, region: region || null, departmentId: deptId || null }) }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['buildings'] }); setName(''); setCategory(''); setRegion('') },
   })
   const deleteBuilding = useMutation({
     mutationFn: (id: string) => api(`/api/buildings/${id}`, { method: 'DELETE' }),
@@ -95,6 +98,10 @@ export function AdminMasterData() {
                 <option value="">Category (optional)</option>
                 {BUILDING_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
               </select>
+              <select value={region} onChange={e => setRegion(e.target.value)} className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm">
+                <option value="">Region (optional)</option>
+                {CAMPUS_REGIONS.map(r => <option key={r} value={r}>{r}</option>)}
+              </select>
               <Button onClick={() => name.trim() && createBuilding.mutate()} disabled={!name.trim()}>Add</Button>
             </div>
             <ul className="divide-y divide-slate-100">
@@ -103,6 +110,7 @@ export function AdminMasterData() {
                   <div>
                     <span className="text-sm font-medium text-slate-800">{b.name}</span>
                     {b.category && <span className="ml-2 text-xs text-slate-400">{b.category}</span>}
+                    {b.region && <span className="ml-2 text-xs text-slate-400">· {b.region}</span>}
                   </div>
                   <Button variant="outline" size="sm" onClick={() => deleteBuilding.mutate(b.id)}>Delete</Button>
                 </li>
