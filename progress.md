@@ -131,6 +131,7 @@ SLA targets: HIGH 24h, MEDIUM 48h, LOW 72h. Reopen window 7 days.
 - `server/prisma/seed.ts` now wipes and recreates buildings from this list; sample complaints reference real buildings (Sant Ravidas Boys Hostel, School of Engineering, Library, Eklavya Sports Complex).
 - Buildings are locations (optional department). Maintenance departments (Civil/Electrical/Horticulture) remain separate.
 - Buildings now carry a `category` field (from the GBU list) and the complaint form presents them grouped by category (optgroup). The Department field was removed from the complaint form; the handling department is auto-derived from the complaint category on the server.
+- Complaint registration form updated: category selection replaced with a department dropdown with hover-based subcategory submenu (Civil/Electrical/Horticulture); priority replaced with dropdown; new mandatory Campus Region dropdown added before Building. Complaint model gained `subcategory` and `region` columns.
 
 ## Not built (out of scope / deferred)
 
