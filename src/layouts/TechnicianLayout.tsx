@@ -29,7 +29,7 @@ export function TechnicianLayout() {
           <BrandMark />
           <div><div className="text-sm font-bold leading-none text-slate-900">GBU CMS</div><div className="mt-1 text-[10px] text-slate-500">Technician Portal</div></div>
         </div>
-        <div className="mx-4 mb-3 mt-5 rounded-xl border border-amber-100 bg-amber-50/60 p-3">
+        <div className="mx-4 mb-3 mt-5 rounded-xl border border-slate-200 bg-slate-100 p-3">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-amber-700 bg-amber-600 text-sm font-bold text-white">{initials}</div>
             <div className="min-w-0"><div className="truncate text-sm font-semibold text-slate-900">{user?.name || 'Campus Technician'}</div><div className="text-[10px] font-bold uppercase tracking-wide text-amber-700">Technician</div></div>

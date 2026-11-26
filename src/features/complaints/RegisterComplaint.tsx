@@ -1,28 +1,45 @@
-import { useState } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../../components/ui/card'
 import { Button } from '../../components/ui/button'
 import { Input } from '../../components/ui/input'
 import { Label } from '../../components/ui/label'
 import { Textarea } from '../../components/ui/textarea'
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '../../components/ui/select'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { CheckCircle, Upload, AlertCircle, Tag, FileText } from 'lucide-react'
+import { CheckCircle, Upload, AlertCircle, Tag, FileText, ChevronRight } from 'lucide-react'
 import { api } from '../../api/client'
 
-const CATEGORIES = [
-  { value: 'electrical', label: 'Electrical Maintenance', description: 'Fans, lights, wiring, sockets' },
-  { value: 'civil', label: 'Civil Maintenance', description: 'Walls, doors, windows, flooring' },
-  { value: 'plumbing', label: 'Plumbing', description: 'Taps, pipes, drainage, water supply' },
-  { value: 'horticulture', label: 'Horticulture', description: 'Gardens, plants, green areas' },
-  { value: 'it', label: 'IT & Network', description: 'Wi-Fi, computers, network points' },
-  { value: 'sanitation', label: 'Sanitation & Hygiene', description: 'Cleaning, washrooms, waste' },
+const PRIORITY_OPTIONS = [
+  { value: 'low', label: 'Low', desc: 'Can wait a few days' },
+  { value: 'medium', label: 'Medium', desc: 'Should be fixed soon' },
+  { value: 'high', label: 'High', desc: 'Urgent, affects daily use' },
 ]
 
-const PRIORITIES = [
-  { value: 'low', label: 'Low', desc: 'Can wait a few days', color: 'border-slate-200 text-slate-600' },
-  { value: 'medium', label: 'Medium', desc: 'Should be fixed soon', color: 'border-amber-300 text-amber-700' },
-  { value: 'high', label: 'High', desc: 'Urgent, affects daily use', color: 'border-red-300 text-red-700' },
+const CAMPUS_REGIONS = [
+  'Hostels',
+  'Faculty Blocks',
+  'Academic Buildings',
+  'Administrative Buildings',
+  'Library',
+  'Sports Complex and Sports Grounds',
+  'Auditorium',
+  'Guest House',
+  'Residential Areas',
+  'VC/Faculty Residences',
+  'Roads and Campus Infrastructure',
+  'Gardens and Green Areas',
+  'Cafeteria/Mess Areas',
+  'Shopping/Commercial Areas',
+  'Other University Facilities',
+]
+
+interface MaintenanceDept { name: string; subcategories: string[] }
+
+const MAINTENANCE_DEPARTMENTS: MaintenanceDept[] = [
+  { name: 'Civil Maintenance', subcategories: ['Plumbing', 'Carpentry', 'Masonry', 'Painting', 'Flooring', 'Doors/windows', 'Furniture repair', 'Sanitary work', 'Roof/building repair', 'Drainage', 'General civil maintenance'] },
+  { name: 'Electrical Maintenance', subcategories: ['Fans', 'Lights', 'Switches/sockets', 'Wiring', 'MCB/DB', 'Street lighting', 'Power supply', 'Generator-related maintenance', 'Electrical panels', 'Other electrical equipment'] },
+  { name: 'Horticulture', subcategories: ['Tree maintenance', 'Plantation', 'Grass cutting', 'Garden maintenance', 'Irrigation', 'Pruning', 'Landscaping'] },
 ]
 
 export function RegisterComplaint() {
@@ -30,9 +47,11 @@ export function RegisterComplaint() {
   const [submitted, setSubmitted] = useState(false)
   const [ticketId, setTicketId] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const [selectedCategory, setSelectedCategory] = useState('')
   const [selectedPriority, setSelectedPriority] = useState('')
   const [description, setDescription] = useState('')
+  const [category, setCategory] = useState('')        // parent department
+  const [subcategory, setSubcategory] = useState('') // specific issue
+  const [region, setRegion] = useState('')
   const [buildingId, setBuildingId] = useState('')
   const [roomId, setRoomId] = useState('')
   const [locationText, setLocationText] = useState('')
@@ -40,6 +59,37 @@ export function RegisterComplaint() {
   const [file, setFile] = useState<File | null>(null)
   const [fileName, setFileName] = useState<string | null>(null)
   const [step, setStep] = useState(1)
+
+  // category dropdown state
+  const [catOpen, setCatOpen] = useState(false)
+  const [hoveredDept, setHoveredDept] = useState<string | null>(null)
+  const [expandedDept, setExpandedDept] = useState<string | null>(null)
+  const catRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!catOpen) return
+    const onClick = (e: MouseEvent) => {
+      if (catRef.current && !catRef.current.contains(e.target as Node)) {
+        setCatOpen(false)
+        setHoveredDept(null)
+        setExpandedDept(null)
+      }
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setCatOpen(false)
+        setHoveredDept(null)
+        setExpandedDept(null)
+      }
+    }
+    document.addEventListener('mousedown', onClick)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onClick)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [catOpen])
+
   const navigate = useNavigate()
   const location = useLocation()
   const dashboardPath = location.pathname.startsWith('/staff') ? '/staff' : '/dashboard'
@@ -51,9 +101,20 @@ export function RegisterComplaint() {
     enabled: !!buildingId,
   })
 
+  const activeDept = hoveredDept || expandedDept
+  const activeDeptObj = MAINTENANCE_DEPARTMENTS.find(d => d.name === activeDept) || null
+
+  const handleSelectSubcategory = (deptName: string, sub: string) => {
+    setCategory(deptName)
+    setSubcategory(sub)
+    setCatOpen(false)
+    setHoveredDept(null)
+    setExpandedDept(null)
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!selectedCategory || !selectedPriority || !description) {
+    if (!category || !subcategory || !selectedPriority || !description || !region) {
       setError('Please complete all required fields.')
       return
     }
@@ -61,12 +122,14 @@ export function RegisterComplaint() {
     setError(null)
     try {
       const form = new FormData()
+      form.append('category', category)
+      form.append('subcategory', subcategory)
+      form.append('priority', selectedPriority.toUpperCase())
+      form.append('description', description)
+      form.append('region', region)
       if (buildingId) form.append('buildingId', buildingId)
       if (roomId) form.append('roomId', roomId)
       if (locationText) form.append('locationText', locationText)
-      form.append('category', selectedCategory)
-      form.append('description', description)
-      form.append('priority', selectedPriority.toUpperCase())
       if (file) form.append('photo', file)
       const res = await (await fetch('/api/complaints', { method: 'POST', credentials: 'include', body: form })).json()
       if (res?.complaintNo) setTicketId(res.complaintNo)
@@ -96,7 +159,7 @@ export function RegisterComplaint() {
         </div>
         <div className="flex flex-col gap-3">
           <Button onClick={() => navigate(dashboardPath)} className="w-full">Back to Dashboard</Button>
-          <Button variant="outline" onClick={() => { setSubmitted(false); setStep(1); setSelectedCategory(''); setSelectedPriority(''); setFileName(null); setFile(null); setDescription(''); setBuildingId(''); setRoomId(''); setLocationText('') }} className="w-full">
+          <Button variant="outline" onClick={() => { setSubmitted(false); setStep(1); setSelectedPriority(''); setFileName(null); setFile(null); setDescription(''); setCategory(''); setSubcategory(''); setRegion(''); setBuildingId(''); setRoomId(''); setLocationText('') }} className="w-full">
             Submit Another
           </Button>
         </div>
@@ -143,54 +206,86 @@ export function RegisterComplaint() {
 
             {step === 1 && (
               <>
-                {/* Category */}
-                <div className="space-y-3">
+                {/* Complaint Category (department + subcategory) */}
+                <div className="space-y-2">
                   <Label className="text-sm font-semibold text-slate-700 flex items-center gap-1.5">
                     <Tag className="w-3.5 h-3.5 text-slate-400" /> Complaint Category *
                   </Label>
-                  <div className="grid grid-cols-2 gap-2.5">
-                    {CATEGORIES.map(cat => (
-                      <button
-                        type="button"
-                        key={cat.value}
-                        onClick={() => setSelectedCategory(cat.value)}
-                        className={`text-left p-3 border-2 rounded-xl transition-all ${
-                          selectedCategory === cat.value
-                            ? 'border-primary bg-primary/5'
-                            : 'border-slate-200 hover:border-slate-300 bg-white'
-                        }`}
-                      >
-                        <div className={`text-sm font-semibold mb-0.5 ${selectedCategory === cat.value ? 'text-primary' : 'text-slate-800'}`}>
-                          {cat.label}
+                  <div className="relative" ref={catRef}>
+                    <button
+                      type="button"
+                      onClick={() => setCatOpen(o => !o)}
+                      className="h-11 w-full flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-left focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all"
+                      aria-haspopup="menu"
+                      aria-expanded={catOpen}
+                    >
+                      <span className={category && subcategory ? 'text-slate-900' : 'text-slate-400'}>
+                        {category && subcategory ? `${category} — ${subcategory}` : 'Select category'}
+                      </span>
+                      <ChevronRight className={`w-4 h-4 text-slate-400 transition-transform ${catOpen ? 'rotate-90' : ''}`} />
+                    </button>
+
+                    {catOpen && (
+                      <div className="absolute z-50 mt-1 w-full rounded-lg border border-slate-200 bg-white shadow-lg overflow-hidden">
+                        <div className="flex">
+                          {/* Departments column */}
+                          <div className="w-1/2 border-r border-slate-100 py-1">
+                            {MAINTENANCE_DEPARTMENTS.map(dept => (
+                              <button
+                                key={dept.name}
+                                type="button"
+                                onMouseEnter={() => setHoveredDept(dept.name)}
+                                onFocus={() => setHoveredDept(dept.name)}
+                                onClick={() => setExpandedDept(prev => prev === dept.name ? null : dept.name)}
+                                className={`w-full text-left px-3 py-2 text-sm transition-colors ${
+                                  (hoveredDept === dept.name || expandedDept === dept.name)
+                                    ? 'bg-blue-50 text-blue-900 font-semibold'
+                                    : 'text-slate-700 hover:bg-slate-50'
+                                }`}
+                              >
+                                {dept.name}
+                              </button>
+                            ))}
+                          </div>
+                          {/* Subcategories column */}
+                          <div className="w-1/2 py-1 max-h-64 overflow-y-auto">
+                            {activeDeptObj ? (
+                              activeDeptObj.subcategories.map(sub => (
+                                <button
+                                  key={sub}
+                                  type="button"
+                                  onClick={() => handleSelectSubcategory(activeDeptObj.name, sub)}
+                                  className="w-full text-left px-3 py-2 text-sm text-slate-700 hover:bg-blue-50 hover:text-blue-900 transition-colors"
+                                >
+                                  {sub}
+                                </button>
+                              ))
+                            ) : (
+                              <div className="px-3 py-2 text-xs text-slate-400">Hover a department</div>
+                            )}
+                          </div>
                         </div>
-                        <div className="text-[11px] text-slate-400">{cat.description}</div>
-                      </button>
-                    ))}
+                      </div>
+                    )}
                   </div>
+                  {category && subcategory && (
+                    <p className="text-xs text-slate-500">Selected: <span className="font-semibold text-slate-700">{category} — {subcategory}</span></p>
+                  )}
                 </div>
 
-                {/* Priority */}
-                <div className="space-y-3">
+                {/* Priority Level */}
+                <div className="space-y-2">
                   <Label className="text-sm font-semibold text-slate-700 flex items-center gap-1.5">
                     <AlertCircle className="w-3.5 h-3.5 text-slate-400" /> Priority Level *
                   </Label>
-                  <div className="flex gap-3">
-                    {PRIORITIES.map(p => (
-                      <button
-                        type="button"
-                        key={p.value}
-                        onClick={() => setSelectedPriority(p.value)}
-                        className={`flex-1 p-3 border-2 rounded-xl text-center transition-all ${
-                          selectedPriority === p.value
-                            ? `border-current bg-opacity-10 ${p.color} bg-current/5`
-                            : 'border-slate-200 hover:border-slate-300'
-                        }`}
-                      >
-                        <div className={`text-sm font-bold ${selectedPriority === p.value ? p.color : 'text-slate-700'}`}>{p.label}</div>
-                        <div className="text-[10px] text-slate-400 mt-0.5">{p.desc}</div>
-                      </button>
-                    ))}
-                  </div>
+                  <Select value={selectedPriority} onValueChange={(v) => setSelectedPriority(v ?? '')} required>
+                    <SelectTrigger className="h-11"><SelectValue placeholder="Select priority" /></SelectTrigger>
+                    <SelectContent>
+                      {PRIORITY_OPTIONS.map(p => (
+                        <SelectItem key={p.value} value={p.value}>{p.label} — {p.desc}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 {/* Description */}
@@ -210,25 +305,24 @@ export function RegisterComplaint() {
 
             {step === 2 && (
               <>
+                {/* Campus Region */}
+                <div className="space-y-2">
+                  <Label className="text-sm font-semibold text-slate-700">Campus Region *</Label>
+                  <Select value={region} onValueChange={(v) => setRegion(v ?? '')} required>
+                    <SelectTrigger className="h-11"><SelectValue placeholder="Select campus region" /></SelectTrigger>
+                    <SelectContent>
+                      {CAMPUS_REGIONS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+
                 {/* Building */}
                 <div className="space-y-2">
                   <Label className="text-sm font-semibold text-slate-700">Building</Label>
                   <Select value={buildingId} onValueChange={(v) => { setBuildingId(v ?? ''); setRoomId('') }} >
                     <SelectTrigger className="h-11"><SelectValue placeholder="Select building (optional)" /></SelectTrigger>
                     <SelectContent>
-                      {Object.entries(
-                        (buildings || []).reduce((acc: any, b: any) => {
-                          const cat = b.category || 'Other'
-                          if (!acc[cat]) acc[cat] = []
-                          acc[cat].push(b)
-                          return acc
-                        }, {})
-                      ).map(([cat, bs]: any) => (
-                        <SelectGroup key={cat}>
-                          <SelectLabel>{cat}</SelectLabel>
-                          {(bs as any[]).map((b: any) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
-                        </SelectGroup>
-                      ))}
+                      {(buildings || []).map((b: any) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </div>
@@ -251,8 +345,6 @@ export function RegisterComplaint() {
                   <Label className="text-sm font-semibold text-slate-700">Specific Location / Room No.</Label>
                   <Input placeholder="e.g. Room 204, 2nd Floor" className="h-11" value={locationText} onChange={e => setLocationText(e.target.value)} />
                 </div>
-
-
 
                 {/* File Upload */}
                 <div className="space-y-2">
@@ -302,9 +394,11 @@ export function RegisterComplaint() {
                 <div className="bg-slate-50 rounded-xl p-5 border border-slate-200 space-y-4">
                   <h3 className="text-sm font-bold text-slate-700">Review Your Submission</h3>
                   {[
-                    { label: 'Category', value: CATEGORIES.find(c => c.value === selectedCategory)?.label || '—' },
+                    { label: 'Category', value: category ? `${category} — ${subcategory}` : '—' },
                     { label: 'Priority', value: selectedPriority || '—' },
-                   { label: 'Attachment', value: fileName || 'None' },
+                    { label: 'Campus Region', value: region || '—' },
+                    { label: 'Building', value: (buildings || []).find((b: any) => b.id === buildingId)?.name || '—' },
+                    { label: 'Attachment', value: fileName || 'None' },
                   ].map(row => (
                     <div key={row.label} className="flex items-center justify-between">
                       <span className="text-xs text-slate-400 font-medium">{row.label}</span>
@@ -334,8 +428,19 @@ export function RegisterComplaint() {
             {step < 3 ? (
               <Button
                 type="button"
-                onClick={() => setStep(s => s + 1)}
-                disabled={step === 1 && (!selectedCategory || !selectedPriority || !description)}
+                onClick={() => {
+                  if (step === 1 && (!category || !subcategory || !selectedPriority || !description)) {
+                    setError('Please complete all required fields.')
+                    return
+                  }
+                  if (step === 2 && !region) {
+                    setError('Please select a campus region.')
+                    return
+                  }
+                  setError(null)
+                  setStep(s => s + 1)
+                }}
+                disabled={step === 1 && (!category || !subcategory || !selectedPriority || !description)}
               >
                 Continue
               </Button>

@@ -82,6 +82,8 @@ model Complaint {
   roomId       String?
   locationText String?
   category     String
+  subcategory  String?
+  region       String?
   description  String
   photoPath    String?
   priority     String   // LOW | MEDIUM | HIGH

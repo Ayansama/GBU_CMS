@@ -59,7 +59,7 @@ export function OfficerDashboard() {
 
   return (
     <div className="space-y-8" style={{ fontFamily: "'Atkinson Hyperlegible', sans-serif" }}>
-      <div className="relative bg-gradient-to-br from-slate-900 to-[#1E3A8A] text-white rounded-2xl overflow-hidden p-6 shadow-lg">
+      <div className="relative bg-gradient-to-br from-slate-900 to-[#0F0F0F] text-white rounded-2xl overflow-hidden p-6 shadow-lg">
         <div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'radial-gradient(circle at 70% 50%, #fff 0%, transparent 60%)' }} />
         <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
@@ -150,7 +150,7 @@ export function OfficerDashboard() {
                       <div className="flex items-center justify-end gap-2 flex-wrap">
                         {complaint.status === 'REGISTERED' && (
                           <>
-                            <Button onClick={() => verifyMut.mutate(complaint.id)} size="sm" className="bg-[#1E40AF] hover:bg-[#1E3A8A] text-white shadow-sm font-semibold h-8 rounded-md px-3 text-xs">Verify</Button>
+                            <Button onClick={() => verifyMut.mutate(complaint.id)} size="sm" className="bg-[#0F0F0F] hover:bg-[#0F0F0F] text-white shadow-sm font-semibold h-8 rounded-md px-3 text-xs">Verify</Button>
                             <Button onClick={() => { const reason = prompt('Reason for invalid/duplicate:'); if (reason) invalidateMut.mutate({ id: complaint.id, reason }) }} size="sm" variant="outline" className="h-8 rounded-md px-3 text-xs">Invalidate</Button>
                           </>
                         )}
@@ -160,7 +160,7 @@ export function OfficerDashboard() {
                               <option value="">Technician…</option>
                               {(technicians as any[]).map((t: any) => <option key={t.id} value={t.id}>{t.name}</option>)}
                             </select>
-                            <Button onClick={() => assigning[complaint.id] && assignMut.mutate({ id: complaint.id, technicianId: assigning[complaint.id] })} size="sm" className="bg-[#1E40AF] hover:bg-[#1E3A8A] text-white shadow-sm font-semibold h-8 rounded-md px-3 text-xs">Assign</Button>
+                            <Button onClick={() => assigning[complaint.id] && assignMut.mutate({ id: complaint.id, technicianId: assigning[complaint.id] })} size="sm" className="bg-[#0F0F0F] hover:bg-[#0F0F0F] text-white shadow-sm font-semibold h-8 rounded-md px-3 text-xs">Assign</Button>
                           </div>
                         )}
                         {complaint.status === 'AWAITING_INSPECTION' && complaint.workOrder?.id && (

@@ -25,8 +25,8 @@ export function DashboardLayout() {
     : 'ST'
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex" style={{ fontFamily: "'Atkinson Hyperlegible', 'Inter', sans-serif" }}>
-      <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet" />
+    <div className="min-h-screen bg-white flex" style={{ fontFamily: "'Atkinson Hyperlegible', 'Inter', sans-serif" }}>
+      
 
       {/* Sidebar */}
       <aside className="hidden w-64 bg-white border-r border-slate-200 md:flex flex-col shadow-sm fixed h-full z-20">

@@ -27,6 +27,8 @@ export interface Complaint {
   roomId?: string | null
   locationText?: string | null
   category: string
+  subcategory?: string | null
+  region?: string | null
   description: string
   photoPath?: string | null
   priority: Priority

@@ -51,7 +51,7 @@ export function NotificationBell() {
         <div className="absolute right-0 top-11 w-80 bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden">
           <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
             <span className="text-sm font-bold text-slate-900">Notifications</span>
-            <button onClick={() => markAll.mutate()} className="text-xs text-blue-600 font-medium hover:underline">
+            <button onClick={() => markAll.mutate()} className="text-xs text-[#0F0F0F] font-medium hover:underline">
               Mark all read
             </button>
           </div>
@@ -60,7 +60,7 @@ export function NotificationBell() {
               <div className="px-4 py-6 text-sm text-slate-500 text-center">No notifications.</div>
             )}
             {notifications.map(n => (
-              <div key={n.id} className={`px-4 py-3 ${n.read ? '' : 'bg-blue-50/40'}`}>
+              <div key={n.id} className={`px-4 py-3 ${n.read ? '' : 'bg-slate-100'}`}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-slate-900">{n.title}</p>
@@ -68,13 +68,13 @@ export function NotificationBell() {
                     <p className="text-[10px] text-slate-400 mt-1">{new Date(n.createdAt).toLocaleString()}</p>
                   </div>
                   {!n.read && (
-                    <button onClick={() => markOne.mutate(n.id)} className="text-[10px] text-blue-600 shrink-0">
+                    <button onClick={() => markOne.mutate(n.id)} className="text-[10px] text-[#0F0F0F] shrink-0">
                       Mark read
                     </button>
                   )}
                 </div>
                 {linkFor(n) && (
-                  <Link to={linkFor(n)!} onClick={() => setOpen(false)} className="text-[10px] text-blue-600 font-medium mt-1 inline-block">
+                  <Link to={linkFor(n)!} onClick={() => setOpen(false)} className="text-[10px] text-[#0F0F0F] font-medium mt-1 inline-block">
                     View complaint
                   </Link>
                 )}

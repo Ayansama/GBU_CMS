@@ -16,6 +16,8 @@ const createSchema = z.object({
   roomId: z.string().optional().nullable(),
   locationText: z.string().optional(),
   category: z.string().min(1),
+  subcategory: z.string().optional().nullable(),
+  region: z.string().optional().nullable(),
   description: z.string().min(3),
   priority: z.enum(['LOW', 'MEDIUM', 'HIGH']).default('MEDIUM'),
 })
@@ -51,6 +53,8 @@ router.post('/', upload.single('photo'), async (req: AuthRequest, res, next) => 
         roomId: data.roomId ?? null,
         locationText: data.locationText ?? null,
         category: data.category,
+        subcategory: data.subcategory ?? null,
+        region: data.region ?? null,
         description: data.description,
         priority: data.priority,
         photoPath: req.file ? `/uploads/${req.file.filename}` : null,
@@ -99,7 +103,7 @@ router.get('/:id', async (req: AuthRequest, res, next) => {
 
 router.post('/:id/verify', requireRole('OFFICER', 'ADMIN'), async (req: AuthRequest, res, next) => {
   try {
-    const schema = z.object({ departmentId: z.string().optional(), category: z.string().optional(), priority: z.enum(['LOW', 'MEDIUM', 'HIGH']).optional() })
+    const schema = z.object({ departmentId: z.string().optional(), category: z.string().optional(), subcategory: z.string().optional(), region: z.string().optional(), priority: z.enum(['LOW', 'MEDIUM', 'HIGH']).optional() })
     const data = schema.parse(req.body)
     const c = await prisma.complaint.update({
       where: { id: req.params.id as string },
@@ -107,6 +111,8 @@ router.post('/:id/verify', requireRole('OFFICER', 'ADMIN'), async (req: AuthRequ
         status: 'VERIFIED',
         departmentId: data.departmentId ?? undefined,
         category: data.category ?? undefined,
+        subcategory: data.subcategory ?? undefined,
+        region: data.region ?? undefined,
         priority: data.priority ?? undefined,
         slaTargetAt: data.priority ? slaTargetAt(data.priority) : undefined,
       },

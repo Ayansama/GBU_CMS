@@ -57,7 +57,7 @@ export function LoginPage() {
         {/* Left Panel — Institutional brand */}
         <div
           className="hidden lg:flex lg:w-[45%] flex-col justify-between p-12 text-white relative overflow-hidden"
-          style={{ background: 'linear-gradient(160deg, #1E3A8A 0%, #1E40AF 60%, #1d4ed8 100%)' }}
+          style={{ background: 'linear-gradient(160deg, #0F0F0F 0%, #0F0F0F 60%, #1d4ed8 100%)' }}
         >
           {/* Decorative grid */}
           <div
@@ -260,7 +260,7 @@ export function LoginPage() {
                     <Button
                       type="submit"
                       disabled={loginMutation.isPending || !username || !password}
-                      className="w-full h-12 text-sm font-bold bg-[#1E40AF] hover:bg-[#1E3A8A] focus:ring-4 focus:ring-blue-500/30 focus:outline-none transition-all rounded-xl shadow-md shadow-blue-900/20 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                      className="w-full h-12 text-sm font-bold bg-[#0F0F0F] hover:bg-[#0F0F0F] focus:ring-4 focus:ring-blue-500/30 focus:outline-none transition-all rounded-xl shadow-md shadow-blue-900/20 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                       style={{ minHeight: '44px' }}
                     >
                       {loginMutation.isPending ? (

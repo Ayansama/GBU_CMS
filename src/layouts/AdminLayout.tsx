@@ -28,8 +28,8 @@ export function AdminLayout() {
     : 'SA'
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex" style={{ fontFamily: "'Atkinson Hyperlegible', 'Inter', sans-serif" }}>
-      <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet" />
+    <div className="min-h-screen bg-white flex" style={{ fontFamily: "'Atkinson Hyperlegible', 'Inter', sans-serif" }}>
+      
 
       {/* Sidebar */}
       <aside className="hidden w-64 bg-white border-r border-slate-200 md:flex flex-col shadow-sm fixed h-full z-20">
@@ -42,7 +42,7 @@ export function AdminLayout() {
         </div>
 
         {/* User Card */}
-        <div className="mx-4 mt-5 mb-3 p-3 bg-red-50/50 rounded-xl border border-red-100/50">
+        <div className="mx-4 mt-5 mb-3 p-3 bg-slate-100 rounded-xl border border-slate-200">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-full bg-red-700 flex items-center justify-center text-white text-sm font-bold shrink-0 shadow-sm border border-red-800">
               {initials}

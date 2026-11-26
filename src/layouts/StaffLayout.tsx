@@ -27,8 +27,8 @@ export function StaffLayout() {
     : 'SF'
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex" style={{ fontFamily: "'Atkinson Hyperlegible', 'Inter', sans-serif" }}>
-      <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet" />
+    <div className="min-h-screen bg-white flex" style={{ fontFamily: "'Atkinson Hyperlegible', 'Inter', sans-serif" }}>
+      
 
       {/* Sidebar */}
       <aside className="hidden w-64 bg-white border-r border-slate-200 md:flex flex-col shadow-sm fixed h-full z-20">
@@ -41,14 +41,14 @@ export function StaffLayout() {
         </div>
 
         {/* User Card */}
-        <div className="mx-4 mt-5 mb-3 p-3 bg-blue-50/50 rounded-xl border border-blue-100/50">
+        <div className="mx-4 mt-5 mb-3 p-3 bg-slate-100 rounded-xl border border-slate-200">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-full bg-[#3B82F6] flex items-center justify-center text-white text-sm font-bold shrink-0 shadow-sm border border-[#2563EB]">
+            <div className="w-9 h-9 rounded-full bg-[#0F0F0F] flex items-center justify-center text-white text-sm font-bold shrink-0 shadow-sm border border-[#0F0F0F]">
               {initials}
             </div>
             <div className="min-w-0">
               <div className="text-sm font-semibold text-slate-900 truncate">{user?.name || 'Campus Staff'}</div>
-              <div className="text-[10px] text-[#3B82F6] font-bold uppercase tracking-wide">Staff</div>
+              <div className="text-[10px] text-[#0F0F0F] font-bold uppercase tracking-wide">Staff</div>
             </div>
           </div>
         </div>
@@ -63,8 +63,8 @@ export function StaffLayout() {
               <Link
                 key={item.path}
                 to={item.path}
-                className={`flex items-center justify-between px-3 py-2.5 rounded-lg transition-all group focus:outline-none focus:ring-2 focus:ring-[#3B82F6]/30 ${
-                  isActive ? 'bg-[#3B82F6] text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                className={`flex items-center justify-between px-3 py-2.5 rounded-lg transition-all group focus:outline-none focus:ring-2 focus:ring-[#0F0F0F]/30 ${
+                  isActive ? 'bg-[#0F0F0F] text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                 }`}
               >
                 <div className="flex items-center gap-3">
@@ -103,7 +103,7 @@ export function StaffLayout() {
           </div>
         </header>
         <nav aria-label="Staff navigation" className="flex gap-1 overflow-x-auto border-b border-slate-200 bg-white px-3 py-2 md:hidden">
-          {navItems.map(item => <Link key={item.path} to={item.path} className={`shrink-0 rounded-lg px-3 py-2 text-sm font-semibold ${location.pathname === item.path ? 'bg-blue-700 text-white' : 'text-slate-700 hover:bg-slate-100'}`}>{item.name}</Link>)}
+          {navItems.map(item => <Link key={item.path} to={item.path} className={`shrink-0 rounded-lg px-3 py-2 text-sm font-semibold ${location.pathname === item.path ? 'bg-[#0F0F0F] text-white' : 'text-slate-700 hover:bg-slate-100'}`}>{item.name}</Link>)}
           <button onClick={handleLogout} className="ml-auto shrink-0 rounded-lg px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50">Sign out</button>
         </nav>
         <main className="flex-1 p-4 md:p-8">

@@ -103,9 +103,9 @@ export function ComplaintDetail() {
               <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide border ${STATUS_COLOR[c.status] ?? ''}`}>{c.status}</span>
               <SlaBadge slaTargetAt={c.slaTargetAt} status={c.status} />
             </div>
-            <h1 className="text-xl font-bold text-slate-900">{c.category} Issue</h1>
+            <h1 className="text-xl font-bold text-slate-900">{c.subcategory || c.category} Issue</h1>
             <p className="text-sm text-slate-500 flex items-center gap-1 mt-1">
-              <MapPin className="w-3.5 h-3.5" /> {[c.building?.name, c.room?.name, c.locationText].filter(Boolean).join(' · ') || '—'}
+              <MapPin className="w-3.5 h-3.5" /> {[c.region, c.building?.name, c.room?.name, c.locationText].filter(Boolean).join(' · ') || '—'}
             </p>
           </div>
         </div>
