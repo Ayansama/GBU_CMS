@@ -39,8 +39,6 @@ export function RegisterComplaint() {
   const [region, setRegion] = useState('')
   const [buildingId, setBuildingId] = useState('')
   const [locationText, setLocationText] = useState('')
-  const [step, setStep] = useState(1)
-
   const navigate = useNavigate()
   const location = useLocation()
   const dashboardPath = location.pathname.startsWith('/staff') ? '/staff' : '/dashboard'
@@ -102,7 +100,7 @@ export function RegisterComplaint() {
         </div>
         <div className="flex flex-col gap-3">
           <Button onClick={() => navigate(dashboardPath)} className="w-full">Back to Dashboard</Button>
-          <Button variant="outline" onClick={() => { setSubmitted(false); setStep(1); setSelectedPriority(''); setDescription(''); setCategory(''); setSubcategory(''); setRegion(''); setBuildingId(''); setLocationText('') }} className="w-full">
+          <Button variant="outline" onClick={() => { setSubmitted(false); setSelectedPriority(''); setDescription(''); setCategory(''); setSubcategory(''); setRegion(''); setBuildingId(''); setLocationText('') }} className="w-full">
             Submit Another
           </Button>
         </div>
@@ -112,25 +110,6 @@ export function RegisterComplaint() {
 
   return (
     <div className="max-w-2xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
-      {/* Progress Steps */}
-      <div className="flex items-center gap-0 mb-8">
-        {['Issue Details', 'Location', 'Review & Submit'].map((s, i) => (
-          <div key={s} className="flex items-center flex-1">
-            <div className="flex flex-col items-center">
-              <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold border-2 transition-all ${
-                step > i + 1 ? 'bg-primary border-primary text-white' :
-                step === i + 1 ? 'border-primary text-primary bg-primary/5' :
-                'border-slate-200 text-slate-300'
-              }`}>
-                {step > i + 1 ? '✓' : i + 1}
-              </div>
-              <span className={`text-[10px] mt-1.5 font-medium ${step >= i + 1 ? 'text-primary' : 'text-slate-300'}`}>{s}</span>
-            </div>
-            {i < 2 && <div className={`flex-1 h-0.5 mb-5 mx-2 ${step > i + 1 ? 'bg-primary' : 'bg-slate-200'}`} />}
-          </div>
-        ))}
-      </div>
-
       <Card className="border border-slate-200 shadow-sm rounded-2xl overflow-hidden bg-white">
         <CardHeader className="border-b border-slate-100 px-6 py-5 bg-slate-50/50">
           <div className="flex items-center gap-3">
@@ -147,8 +126,8 @@ export function RegisterComplaint() {
         <form onSubmit={handleSubmit}>
           <CardContent className="p-6 space-y-6">
 
-            {step === 1 && (
-              <>
+            <div className="space-y-4">
+              <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wide">Issue Details</h3>
                 {/* Complaint Category (department + subcategory) */}
                 <div className="space-y-2">
                   <Label className="text-sm font-semibold text-slate-700 flex items-center gap-1.5">
@@ -192,11 +171,10 @@ export function RegisterComplaint() {
                   />
                   <p className="text-xs text-slate-400">The more detail you provide, the faster we can resolve it.</p>
                 </div>
-              </>
-            )}
+            </div>
 
-            {step === 2 && (
-              <>
+            <div className="space-y-4 pt-4 border-t border-slate-100">
+              <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wide">Location Details</h3>
                 {/* Campus Region */}
                 <div className="space-y-2">
                   <Label className="text-sm font-semibold text-slate-700">Campus Region *</Label>
@@ -248,31 +226,7 @@ export function RegisterComplaint() {
                   <Input placeholder="e.g. Room 204, 2nd Floor" className="h-11" value={locationText} onChange={e => setLocationText(e.target.value)} />
                 </div>
 
-              </>
-            )}
-
-            {step === 3 && (
-              <div className="space-y-4">
-                <div className="bg-slate-50 rounded-xl p-5 border border-slate-200 space-y-4">
-                  <h3 className="text-sm font-bold text-slate-700">Review Your Submission</h3>
-                  {[
-                    { label: 'Category', value: category ? `${category} — ${subcategory}` : '—' },
-                    { label: 'Priority', value: PRIORITY_OPTIONS.find(p => p.value === selectedPriority)?.label || selectedPriority || '—' },
-                    { label: 'Campus Region', value: region || '—' },
-                    { label: 'Building', value: buildings.find((b) => b.id === buildingId)?.name || '—' },
-                  ].map(row => (
-                    <div key={row.label} className="flex items-center justify-between">
-                      <span className="text-xs text-slate-400 font-medium">{row.label}</span>
-                      <span className="text-sm font-semibold text-slate-800">{row.value}</span>
-                    </div>
-                  ))}
-                </div>
-                <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex gap-3">
-                  <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                  <p className="text-xs text-amber-700">By submitting, you confirm that the information provided is accurate. False reports may result in disciplinary action.</p>
-                </div>
-              </div>
-            )}
+            </div>
           </CardContent>
 
           {error && <div className="px-6 pb-2 text-sm text-red-600">{error}</div>}
@@ -281,43 +235,21 @@ export function RegisterComplaint() {
             <Button
               type="button"
               variant="outline"
-              onClick={() => step > 1 ? setStep(s => s - 1) : navigate(dashboardPath)}
+              onClick={() => navigate(dashboardPath)}
             >
-              {step > 1 ? 'Back' : 'Cancel'}
+              Cancel
             </Button>
-
-            {step < 3 ? (
-              <Button
-                type="button"
-                onClick={() => {
-                  if (step === 1 && (!category || !subcategory || !selectedPriority || !description)) {
-                    setError('Please complete all required fields.')
-                    return
-                  }
-                  if (step === 2 && (!region || !buildingId)) {
-                    setError('Please select a campus region and building.')
-                    return
-                  }
-                  setError(null)
-                  setStep(s => s + 1)
-                }}
-                disabled={step === 1 && (!category || !subcategory || !selectedPriority || !description)}
-              >
-                Continue
-              </Button>
-            ) : (
-              <Button type="submit" disabled={submitting} className="min-w-[140px]">
-                {submitting ? (
-                  <span className="flex items-center gap-2">
-                    <svg className="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none">
-                      <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" className="opacity-25" />
-                      <path d="M4 12a8 8 0 018-8" stroke="currentColor" strokeWidth="4" strokeLinecap="round" className="opacity-75" />
-                    </svg>
-                    Submitting...
-                  </span>
-                ) : 'Submit Complaint'}
-              </Button>
-            )}
+            <Button type="submit" disabled={submitting} className="min-w-[140px]">
+              {submitting ? (
+                <span className="flex items-center gap-2">
+                  <svg className="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none">
+                    <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" className="opacity-25" />
+                    <path d="M4 12a8 8 0 018-8" stroke="currentColor" strokeWidth="4" strokeLinecap="round" className="opacity-75" />
+                  </svg>
+                  Submitting...
+                </span>
+              ) : 'Submit Complaint'}
+            </Button>
           </div>
         </form>
       </Card>
