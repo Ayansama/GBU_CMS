@@ -18,9 +18,12 @@ const createSchema = z.object({
   active: z.boolean().optional(),
 })
 
-router.get('/', requireRole('ADMIN', 'OFFICER'), async (_req, res, next) => {
+router.get('/', requireRole('ADMIN', 'OFFICER'), async (req: AuthRequest, res, next) => {
   try {
+    const where: any = {}
+    if (req.user!.role === 'OFFICER') where.departmentId = req.user!.departmentId
     const users = await prisma.user.findMany({
+      where,
       select: { id: true, name: true, email: true, role: true, userGroup: true, departmentId: true, active: true, createdAt: true },
       orderBy: { createdAt: 'desc' },
     })
@@ -31,8 +34,15 @@ router.get('/', requireRole('ADMIN', 'OFFICER'), async (_req, res, next) => {
 router.post('/', requireRole('ADMIN'), async (req: AuthRequest, res, next) => {
   try {
     const data = createSchema.parse(req.body)
+    if ((data.role === 'OFFICER' || data.role === 'TECHNICIAN') && !data.departmentId) {
+      return res.status(400).json({ message: 'Department is required for officers and technicians' })
+    }
     const exists = await prisma.user.findUnique({ where: { email: data.email } })
     if (exists) return res.status(409).json({ message: 'Email already in use' })
+    if (data.role === 'OFFICER' && data.active !== false) {
+      const existing = await prisma.user.findFirst({ where: { role: 'OFFICER', active: true, departmentId: data.departmentId } })
+      if (existing) return res.status(409).json({ message: 'Department already has an active officer' })
+    }
     const user = await prisma.user.create({
       data: {
         name: data.name,
@@ -75,10 +85,12 @@ router.delete('/:id', requireRole('ADMIN'), async (req: AuthRequest, res, next) 
 
 
 
-router.get('/technicians', requireRole('OFFICER', 'ADMIN'), async (_req, res, next) => {
+router.get('/technicians', requireRole('OFFICER', 'ADMIN'), async (req: AuthRequest, res, next) => {
   try {
+    const where: any = { role: 'TECHNICIAN' }
+    if (req.user!.role === 'OFFICER') where.departmentId = req.user!.departmentId
     const techs = await prisma.user.findMany({
-      where: { role: 'TECHNICIAN' },
+      where,
       select: { id: true, name: true, email: true, departmentId: true, active: true },
     })
     const withLoad = await Promise.all(techs.map(async t => {

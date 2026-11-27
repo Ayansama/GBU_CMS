@@ -9,7 +9,10 @@ router.use(requireAuth)
 router.get('/summary', async (req: AuthRequest, res, next) => {
   try {
     const role = req.user!.role
-    const where: any = role === 'USER' ? { reporterId: req.user!.id } : {}
+    const where: any = role === 'USER' ? { reporterId: req.user!.id }
+      : role === 'OFFICER' ? { departmentId: req.user!.departmentId }
+      : role === 'TECHNICIAN' ? { workOrder: { technicianId: req.user!.id } }
+      : {}
     const [total, byStatus, byDept] = await Promise.all([
       prisma.complaint.count({ where }),
       prisma.complaint.groupBy({ by: ['status'], where, _count: { _all: true } }),

@@ -13,6 +13,7 @@ router.get('/', async (req: AuthRequest, res, next) => {
   try {
     const where: any = {}
     if (req.user!.role === 'TECHNICIAN') where.technicianId = req.user!.id
+    else if (req.user!.role === 'OFFICER') where.complaint = { departmentId: req.user!.departmentId }
     const wos = await prisma.workOrder.findMany({
       where,
       include: { complaint: { include: { department: true, building: true, room: true, reporter: { select: { id: true, name: true } } } }, technician: { select: { id: true, name: true } } },
@@ -30,6 +31,7 @@ router.get('/:id', async (req: AuthRequest, res, next) => {
     })
     if (!wo) return res.status(404).json({ message: 'Not found' })
     if (req.user!.role === 'TECHNICIAN' && wo.technicianId !== req.user!.id) return res.status(403).json({ message: 'Forbidden' })
+    if (req.user!.role === 'OFFICER' && wo.complaint.departmentId !== req.user!.departmentId) return res.status(403).json({ message: 'Forbidden' })
     if (req.user!.role === 'USER') return res.status(403).json({ message: 'Forbidden' })
     res.json(wo)
   } catch (e) { next(e) }
@@ -41,8 +43,10 @@ router.patch('/:id/assign', requireRole('OFFICER', 'ADMIN'), async (req: AuthReq
     const data = schema.parse(req.body)
     const wo = await prisma.workOrder.findUnique({ where: { id: req.params.id as string }, include: { complaint: true } })
     if (!wo) return res.status(404).json({ message: 'Not found' })
+    if (req.user!.role === 'OFFICER' && wo.complaint.departmentId !== req.user!.departmentId) return res.status(403).json({ message: 'Forbidden' })
     const tech = await prisma.user.findUnique({ where: { id: data.technicianId } })
-    if (!tech || tech.role !== 'TECHNICIAN') return res.status(400).json({ message: 'Invalid technician' })
+    if (!tech || tech.role !== 'TECHNICIAN' || !tech.active) return res.status(400).json({ message: 'Invalid technician' })
+    if (tech.departmentId !== wo.complaint.departmentId) return res.status(400).json({ message: 'Technician must belong to the complaint department' })
     const prevTechId = wo.technicianId
     const updated = await prisma.workOrder.update({
       where: { id: wo.id },
@@ -65,6 +69,7 @@ router.patch('/:id/status', requireRole('TECHNICIAN', 'ADMIN'), async (req: Auth
     const wo = await prisma.workOrder.findUnique({ where: { id: req.params.id as string }, include: { complaint: true } })
     if (!wo) return res.status(404).json({ message: 'Not found' })
     if (req.user!.role === 'TECHNICIAN' && wo.technicianId !== req.user!.id) return res.status(403).json({ message: 'Forbidden' })
+    if (req.user!.role === 'OFFICER' && wo.complaint.departmentId !== req.user!.departmentId) return res.status(403).json({ message: 'Forbidden' })
     const allowed: Record<string, string[]> = {
       ASSIGNED: ['IN_PROGRESS'],
       IN_PROGRESS: ['COMPLETED'],
@@ -81,8 +86,8 @@ router.patch('/:id/status', requireRole('TECHNICIAN', 'ADMIN'), async (req: Auth
     })
     await prisma.complaint.update({ where: { id: wo.complaintId }, data: { status: complaintStatus } })
     await audit({ userId: req.user!.id, complaintId: wo.complaintId, action: `WO_${data.status}`, entity: 'WorkOrder', entityId: wo.id, detail: data.notes ?? null })
-    const officers = await prisma.user.findMany({ where: { role: 'OFFICER', active: true } })
-    await Promise.all(officers.map(o => notify({ userId: o.id, complaintId: wo.complaintId, type: 'WO_STATUS', title: 'Work order updated', message: `${wo.complaint.complaintNo} -> ${data.status}.` })))
+    const officer = await prisma.user.findFirst({ where: { role: 'OFFICER', active: true, departmentId: wo.complaint.departmentId } })
+    if (officer) await notify({ userId: officer.id, complaintId: wo.complaintId, type: 'WO_STATUS', title: 'Work order updated', message: `${wo.complaint.complaintNo} -> ${data.status}.` })
     await notify({ userId: wo.complaint.reporterId, complaintId: wo.complaintId, type: 'WO_STATUS', title: 'Work update', message: `${wo.complaint.complaintNo} is ${data.status.toLowerCase().replace('_', ' ')}.` })
     res.json(updated)
   } catch (e) { next(e) }
@@ -97,6 +102,7 @@ router.post('/:id/inspect', requireRole('OFFICER', 'ADMIN'), async (req: AuthReq
     }
     const wo = await prisma.workOrder.findUnique({ where: { id: req.params.id as string }, include: { complaint: true } })
     if (!wo) return res.status(404).json({ message: 'Not found' })
+    if (req.user!.role === 'OFFICER' && wo.complaint.departmentId !== req.user!.departmentId) return res.status(403).json({ message: 'Forbidden' })
     if (wo.status !== 'COMPLETED') return res.status(400).json({ message: 'Work order not completed' })
     if (data.decision === 'APPROVE') {
       await prisma.workOrder.update({ where: { id: wo.id }, data: { status: 'APPROVED', notes: data.notes ?? wo.notes } })

@@ -1,106 +1,65 @@
-import { PrismaClient } from '@prisma/client'
+﻿import { PrismaClient } from '@prisma/client'
 import bcrypt from 'bcryptjs'
 import { CAMPUS_BUILDINGS } from '../src/lib/campus.js'
 
 const prisma = new PrismaClient()
 
+const PW = 'Password@123'
+
+async function upsertDept(name: string) {
+  return prisma.department.upsert({ where: { name }, update: {}, create: { name } })
+}
+
+async function upsertUser(data: { name: string; email: string; role: string; userGroup?: string | null; departmentId?: string | null }) {
+  const hashed = await bcrypt.hash(PW, 10)
+  return prisma.user.upsert({
+    where: { email: data.email },
+    update: { name: data.name, role: data.role, userGroup: data.userGroup ?? null, departmentId: data.departmentId ?? null, active: true },
+    create: { name: data.name, email: data.email, password: hashed, role: data.role, userGroup: data.userGroup ?? null, departmentId: data.departmentId ?? null, active: true },
+  })
+}
+
 async function main() {
-  // wipe
-  await prisma.feedback.deleteMany()
-  await prisma.notification.deleteMany()
-  await prisma.auditLog.deleteMany()
-  await prisma.workOrder.deleteMany()
-  await prisma.complaint.deleteMany()
-  await prisma.room.deleteMany()
-  await prisma.building.deleteMany()
-  await prisma.department.deleteMany()
-  await prisma.user.deleteMany()
+  // Departments
+  const civil = await upsertDept('Civil Maintenance')
+  const electrical = await upsertDept('Electrical Maintenance')
+  const horti = await upsertDept('Horticulture')
 
-  const civil = await prisma.department.create({ data: { name: 'Civil Maintenance' } })
-  const electrical = await prisma.department.create({ data: { name: 'Electrical Maintenance' } })
-  const horti = await prisma.department.create({ data: { name: 'Horticulture' } })
+  // Buildings
+  await Promise.all(CAMPUS_BUILDINGS.map(b => prisma.building.upsert({
+    where: { name: b.name },
+    update: { category: b.category, region: b.region },
+    create: { name: b.name, category: b.category, region: b.region },
+  })))
 
-  // seed all GBU buildings (locations where complaints can be lodged)
-  const buildings = await Promise.all(
-    CAMPUS_BUILDINGS.map(b => prisma.building.upsert({
-      where: { name: b.name },
-      update: { category: b.category, region: b.region },
-      create: { name: b.name, category: b.category, region: b.region },
-    }))
-  )
-  const byName = (n: string) => buildings.find(b => b.name === n)!
+  // Admin
+  const admin = await upsertUser({ name: 'Administrator', email: 'admin@gbu.ac.in', role: 'ADMIN', userGroup: 'STAFF' })
+  // Officers
+  const civilOfficer = await upsertUser({ name: 'Civil Officer', email: 'officer.civil@gbu.ac.in', role: 'OFFICER', departmentId: civil.id })
+  const electricalOfficer = await upsertUser({ name: 'Electrical Officer', email: 'officer.electrical@gbu.ac.in', role: 'OFFICER', departmentId: electrical.id })
+  const hortiOfficer = await upsertUser({ name: 'Horticulture Officer', email: 'officer.horticulture@gbu.ac.in', role: 'OFFICER', departmentId: horti.id })
+  // Deactivate store officer if exists
+  await prisma.user.updateMany({ where: { email: 'store@gbu.ac.in' }, data: { active: false } })
 
-  const hostelA = byName('Sant Ravidas Boys Hostel')
-  const academic1 = byName('School of Engineering')
-  const library = byName('Bodhisattva Dr. Bhim Rao Ambedkar Library (Pustakalaya)')
-  const sports = byName('Eklavya Sports Complex')
+  // Civil technicians
+  await upsertUser({ name: 'Ramesh Kumar', email: 'tech.ramesh@gbu.ac.in', role: 'TECHNICIAN', departmentId: civil.id })
+  await upsertUser({ name: 'Suresh Kumar', email: 'tech.civil.2@gbu.ac.in', role: 'TECHNICIAN', departmentId: civil.id })
+  await upsertUser({ name: 'Ajay Kumar', email: 'tech.civil.3@gbu.ac.in', role: 'TECHNICIAN', departmentId: civil.id })
+  // Electrical technicians
+  await upsertUser({ name: 'Electrical Technician 1', email: 'tech.electrical.1@gbu.ac.in', role: 'TECHNICIAN', departmentId: electrical.id })
+  await upsertUser({ name: 'Electrical Technician 2', email: 'tech.electrical.2@gbu.ac.in', role: 'TECHNICIAN', departmentId: electrical.id })
+  await upsertUser({ name: 'Electrical Technician 3', email: 'tech.electrical.3@gbu.ac.in', role: 'TECHNICIAN', departmentId: electrical.id })
+  // Horticulture technicians
+  await upsertUser({ name: 'Horticulture Technician 1', email: 'tech.horticulture.1@gbu.ac.in', role: 'TECHNICIAN', departmentId: horti.id })
+  await upsertUser({ name: 'Horticulture Technician 2', email: 'tech.horticulture.2@gbu.ac.in', role: 'TECHNICIAN', departmentId: horti.id })
+  await upsertUser({ name: 'Horticulture Technician 3', email: 'tech.horticulture.3@gbu.ac.in', role: 'TECHNICIAN', departmentId: horti.id })
+  // Student
+  await upsertUser({ name: 'Aditi', email: 'student.aditi@gbu.ac.in', role: 'USER', userGroup: 'STUDENT' })
 
-  const r204 = await prisma.room.create({ data: { name: 'Room 204', buildingId: hostelA.id } })
-  const r102 = await prisma.room.create({ data: { name: 'Room 102', buildingId: academic1.id } })
-  const reading = await prisma.room.create({ data: { name: 'Reading Room', buildingId: library.id } })
+  // Complaint counter
+  await prisma.complaintCounter.upsert({ where: { id: 'singleton' }, update: {}, create: { id: 'singleton', seq: 1000 } })
 
-  const PW = 'Password@123'
-  const hash = (p: string) => bcrypt.hash(p, 10)
-  const admin = await prisma.user.create({ data: { name: 'Administrator', email: 'admin@gbu.ac.in', password: await hash(PW), role: 'ADMIN', userGroup: 'STAFF' } })
-  const officer = await prisma.user.create({ data: { name: 'Civil Officer', email: 'officer.civil@gbu.ac.in', password: await hash(PW), role: 'OFFICER', departmentId: civil.id } })
-  const tech = await prisma.user.create({ data: { name: 'Civil Technician', email: 'tech.ramesh@gbu.ac.in', password: await hash(PW), role: 'TECHNICIAN', departmentId: civil.id } })
-  const storeOfficer = await prisma.user.create({ data: { name: 'Store Officer', email: 'store@gbu.ac.in', password: await hash(PW), role: 'OFFICER', departmentId: civil.id } })
-  const student = await prisma.user.create({ data: { name: 'Aditi', email: 'student.aditi@gbu.ac.in', password: await hash(PW), role: 'USER', userGroup: 'STUDENT' } })
-
-  // sample complaints
-  const c1 = await prisma.complaint.create({
-    data: {
-      complaintNo: 'C-1001',
-      reporterId: student.id,
-      departmentId: electrical.id,
-      buildingId: hostelA.id,
-      roomId: r204.id,
-      category: 'Electrical',
-      description: 'Ceiling fan stopped working and light flickers.',
-      priority: 'HIGH',
-      status: 'VERIFIED',
-      slaTargetAt: new Date(Date.now() + 24 * 3600 * 1000),
-    },
-  })
-  const c2 = await prisma.complaint.create({
-    data: {
-      complaintNo: 'C-1002',
-      reporterId: student.id,
-      departmentId: civil.id,
-      buildingId: academic1.id,
-      roomId: r102.id,
-      category: 'Plumbing',
-      description: 'Leaking pipe near washroom.',
-      priority: 'MEDIUM',
-      status: 'REGISTERED',
-      slaTargetAt: new Date(Date.now() + 48 * 3600 * 1000),
-    },
-  })
-  await prisma.complaint.create({
-    data: {
-      complaintNo: 'C-1003',
-      reporterId: student.id,
-      departmentId: civil.id,
-      buildingId: library.id,
-      roomId: reading.id,
-      category: 'Civil',
-      description: 'Broken window pane.',
-      priority: 'LOW',
-      status: 'REGISTERED',
-      slaTargetAt: new Date(Date.now() + 72 * 3600 * 1000),
-    },
-  })
-
-  await prisma.auditLog.create({ data: { userId: admin.id, action: 'SEED', entity: 'System', detail: 'Initial seed data (GBU buildings)' } })
-
-  // reset complaint counter to match seeded max
-  await prisma.complaintCounter.upsert({
-    where: { id: 'singleton' },
-    update: { seq: 1003 },
-    create: { id: 'singleton', seq: 1003 },
-  })
-
-  console.log('Seeded. Buildings:', buildings.length, 'Complaints:', c1.complaintNo, c2.complaintNo)
+  console.log('Seeded departments, buildings, users. Demo password:', PW)
 }
 
 main().catch(e => { console.error(e); process.exit(1) }).finally(() => prisma.$disconnect())
