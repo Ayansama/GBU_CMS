@@ -46,15 +46,15 @@ async function main() {
   await upsertUser({ name: 'Suresh Kumar', email: 'tech.suresh@gbu.ac.in', role: 'TECHNICIAN', departmentId: civil.id })
   await upsertUser({ name: 'Ajay Kumar', email: 'tech.ajay@gbu.ac.in', role: 'TECHNICIAN', departmentId: civil.id })
   // Electrical technicians
-  await upsertUser({ name: 'Electrical Technician 1', email: 'tech.electrical.1@gbu.ac.in', role: 'TECHNICIAN', departmentId: electrical.id })
-  await upsertUser({ name: 'Electrical Technician 2', email: 'tech.electrical.2@gbu.ac.in', role: 'TECHNICIAN', departmentId: electrical.id })
-  await upsertUser({ name: 'Electrical Technician 3', email: 'tech.electrical.3@gbu.ac.in', role: 'TECHNICIAN', departmentId: electrical.id })
+  await upsertUser({ name: 'Rajesh Kumar', email: 'tech.rajesh@gbu.ac.in', role: 'TECHNICIAN', departmentId: electrical.id })
+  await upsertUser({ name: 'Mahesh Kumar', email: 'tech.mahesh@gbu.ac.in', role: 'TECHNICIAN', departmentId: electrical.id })
+  await upsertUser({ name: 'Naresh Kumar', email: 'tech.naresh@gbu.ac.in', role: 'TECHNICIAN', departmentId: electrical.id })
   // Horticulture technicians
-  await upsertUser({ name: 'Horticulture Technician 1', email: 'tech.horticulture.1@gbu.ac.in', role: 'TECHNICIAN', departmentId: horti.id })
-  await upsertUser({ name: 'Horticulture Technician 2', email: 'tech.horticulture.2@gbu.ac.in', role: 'TECHNICIAN', departmentId: horti.id })
-  await upsertUser({ name: 'Horticulture Technician 3', email: 'tech.horticulture.3@gbu.ac.in', role: 'TECHNICIAN', departmentId: horti.id })
+  await upsertUser({ name: 'Rakesh Kumar', email: 'tech.rakesh@gbu.ac.in', role: 'TECHNICIAN', departmentId: horti.id })
+  await upsertUser({ name: 'Dinesh Kumar', email: 'tech.dinesh@gbu.ac.in', role: 'TECHNICIAN', departmentId: horti.id })
+  await upsertUser({ name: 'Ganesh Kumar', email: 'tech.ganesh@gbu.ac.in', role: 'TECHNICIAN', departmentId: horti.id })
   // Deactivate legacy technician emails
-  await prisma.user.updateMany({ where: { email: { in: ['tech.civil.2@gbu.ac.in', 'tech.civil.3@gbu.ac.in'] } }, data: { active: false } })
+  await prisma.user.updateMany({ where: { email: { in: ['tech.civil.2@gbu.ac.in', 'tech.civil.3@gbu.ac.in', 'tech.electrical.1@gbu.ac.in', 'tech.electrical.2@gbu.ac.in', 'tech.electrical.3@gbu.ac.in', 'tech.horticulture.1@gbu.ac.in', 'tech.horticulture.2@gbu.ac.in', 'tech.horticulture.3@gbu.ac.in'] } }, data: { active: false } })
   // Student
   await upsertUser({ name: 'Aditi', email: 'student.aditi@gbu.ac.in', role: 'USER', userGroup: 'STUDENT' })
 
