@@ -14,9 +14,9 @@ import { CAMPUS_REGIONS } from '../../lib/campus'
 import type { Building } from '../../types/domain'
 
 const PRIORITY_OPTIONS = [
-  { value: 'low', label: 'Low', desc: 'Can wait a few days' },
-  { value: 'medium', label: 'Medium', desc: 'Should be fixed soon' },
-  { value: 'high', label: 'High', desc: 'Urgent, affects daily use' },
+  { value: 'low', label: 'Low' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'high', label: 'High' },
 ]
 
 interface MaintenanceDept { name: string; subcategories: string[] }
@@ -174,7 +174,7 @@ export function RegisterComplaint() {
                     <SelectTrigger aria-label="Priority level"><SelectValue>{(v: string) => v ? (PRIORITY_OPTIONS.find(p=>p.value===v)?.label || v) : "Select priority"}</SelectValue></SelectTrigger>
                     <SelectContent>
                       {PRIORITY_OPTIONS.map(p => (
-                        <SelectItem key={p.value} value={p.value} label={p.label}>{p.label} — {p.desc}</SelectItem>
+                        <SelectItem key={p.value} value={p.value} label={p.label}>{p.label}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
