@@ -43,8 +43,8 @@ async function main() {
 
   // Civil technicians
   await upsertUser({ name: 'Ramesh Kumar', email: 'tech.ramesh@gbu.ac.in', role: 'TECHNICIAN', departmentId: civil.id })
-  await upsertUser({ name: 'Suresh Kumar', email: 'tech.civil.2@gbu.ac.in', role: 'TECHNICIAN', departmentId: civil.id })
-  await upsertUser({ name: 'Ajay Kumar', email: 'tech.civil.3@gbu.ac.in', role: 'TECHNICIAN', departmentId: civil.id })
+  await upsertUser({ name: 'Suresh Kumar', email: 'tech.suresh@gbu.ac.in', role: 'TECHNICIAN', departmentId: civil.id })
+  await upsertUser({ name: 'Ajay Kumar', email: 'tech.ajay@gbu.ac.in', role: 'TECHNICIAN', departmentId: civil.id })
   // Electrical technicians
   await upsertUser({ name: 'Electrical Technician 1', email: 'tech.electrical.1@gbu.ac.in', role: 'TECHNICIAN', departmentId: electrical.id })
   await upsertUser({ name: 'Electrical Technician 2', email: 'tech.electrical.2@gbu.ac.in', role: 'TECHNICIAN', departmentId: electrical.id })
@@ -53,6 +53,8 @@ async function main() {
   await upsertUser({ name: 'Horticulture Technician 1', email: 'tech.horticulture.1@gbu.ac.in', role: 'TECHNICIAN', departmentId: horti.id })
   await upsertUser({ name: 'Horticulture Technician 2', email: 'tech.horticulture.2@gbu.ac.in', role: 'TECHNICIAN', departmentId: horti.id })
   await upsertUser({ name: 'Horticulture Technician 3', email: 'tech.horticulture.3@gbu.ac.in', role: 'TECHNICIAN', departmentId: horti.id })
+  // Deactivate legacy technician emails
+  await prisma.user.updateMany({ where: { email: { in: ['tech.civil.2@gbu.ac.in', 'tech.civil.3@gbu.ac.in'] } }, data: { active: false } })
   // Student
   await upsertUser({ name: 'Aditi', email: 'student.aditi@gbu.ac.in', role: 'USER', userGroup: 'STUDENT' })
 
