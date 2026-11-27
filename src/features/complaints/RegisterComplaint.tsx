@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../../components/ui/card'
 import { Button } from '../../components/ui/button'
@@ -6,8 +6,9 @@ import { Input } from '../../components/ui/input'
 import { Label } from '../../components/ui/label'
 import { Textarea } from '../../components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select'
+import { CategorySelect } from '../../components/ui/category-select'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { CheckCircle, AlertCircle, Tag, FileText, ChevronRight } from 'lucide-react'
+import { CheckCircle, AlertCircle, Tag, FileText } from 'lucide-react'
 import { api } from '../../api/client'
 import { CAMPUS_REGIONS } from '../../lib/campus'
 import type { Building } from '../../types/domain'
@@ -40,36 +41,6 @@ export function RegisterComplaint() {
   const [locationText, setLocationText] = useState('')
   const [step, setStep] = useState(1)
 
-  // category dropdown state
-  const [catOpen, setCatOpen] = useState(false)
-  const [hoveredDept, setHoveredDept] = useState<string | null>(null)
-  const [expandedDept, setExpandedDept] = useState<string | null>(null)
-  const catRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (!catOpen) return
-    const onClick = (e: MouseEvent) => {
-      if (catRef.current && !catRef.current.contains(e.target as Node)) {
-        setCatOpen(false)
-        setHoveredDept(null)
-        setExpandedDept(null)
-      }
-    }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setCatOpen(false)
-        setHoveredDept(null)
-        setExpandedDept(null)
-      }
-    }
-    document.addEventListener('mousedown', onClick)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', onClick)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [catOpen])
-
   const navigate = useNavigate()
   const location = useLocation()
   const dashboardPath = location.pathname.startsWith('/staff') ? '/staff' : '/dashboard'
@@ -81,15 +52,9 @@ export function RegisterComplaint() {
     staleTime: 60_000,
   })
 
-  const activeDept = hoveredDept || expandedDept
-  const activeDeptObj = MAINTENANCE_DEPARTMENTS.find(d => d.name === activeDept) || null
-
-  const handleSelectSubcategory = (deptName: string, sub: string) => {
+  const handleSelectCategory = (deptName: string, sub: string) => {
     setCategory(deptName)
     setSubcategory(sub)
-    setCatOpen(false)
-    setHoveredDept(null)
-    setExpandedDept(null)
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -189,63 +154,12 @@ export function RegisterComplaint() {
                   <Label className="text-sm font-semibold text-slate-700 flex items-center gap-1.5">
                     <Tag className="w-3.5 h-3.5 text-slate-400" /> Complaint Category *
                   </Label>
-                  <div className="relative" ref={catRef}>
-                    <button
-                      type="button"
-                      onClick={() => setCatOpen(o => !o)}
-                      className="h-11 w-full flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-left focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all"
-                      aria-haspopup="menu"
-                      aria-expanded={catOpen}
-                    >
-                      <span className={category && subcategory ? 'text-slate-900' : 'text-slate-400'}>
-                        {category && subcategory ? `${category} — ${subcategory}` : 'Select category'}
-                      </span>
-                      <ChevronRight className={`w-4 h-4 text-slate-400 transition-transform ${catOpen ? 'rotate-90' : ''}`} />
-                    </button>
-
-                    {catOpen && (
-                      <div className="absolute z-50 mt-1 w-full rounded-lg border border-slate-200 bg-white shadow-lg overflow-hidden">
-                        <div className="flex">
-                          {/* Departments column */}
-                          <div className="w-1/2 border-r border-slate-100 py-1">
-                            {MAINTENANCE_DEPARTMENTS.map(dept => (
-                              <button
-                                key={dept.name}
-                                type="button"
-                                onMouseEnter={() => setHoveredDept(dept.name)}
-                                onFocus={() => setHoveredDept(dept.name)}
-                                onClick={() => setExpandedDept(prev => prev === dept.name ? null : dept.name)}
-                                className={`w-full text-left px-3 py-2 text-sm transition-colors ${
-                                  (hoveredDept === dept.name || expandedDept === dept.name)
-                                    ? 'bg-blue-50 text-blue-900 font-semibold'
-                                    : 'text-slate-700 hover:bg-slate-50'
-                                }`}
-                              >
-                                {dept.name}
-                              </button>
-                            ))}
-                          </div>
-                          {/* Subcategories column */}
-                          <div className="w-1/2 py-1 max-h-64 overflow-y-auto">
-                            {activeDeptObj ? (
-                              activeDeptObj.subcategories.map(sub => (
-                                <button
-                                  key={sub}
-                                  type="button"
-                                  onClick={() => handleSelectSubcategory(activeDeptObj.name, sub)}
-                                  className="w-full text-left px-3 py-2 text-sm text-slate-700 hover:bg-blue-50 hover:text-blue-900 transition-colors"
-                                >
-                                  {sub}
-                                </button>
-                              ))
-                            ) : (
-                              <div className="px-3 py-2 text-xs text-slate-400">Hover a department</div>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </div>
+                  <CategorySelect
+                    groups={MAINTENANCE_DEPARTMENTS}
+                    value={category && subcategory ? { category, subcategory } : null}
+                    onChange={handleSelectCategory}
+                    placeholder="Select category"
+                  />
                   {category && subcategory && (
                     <p className="text-xs text-slate-500">Selected: <span className="font-semibold text-slate-700">{category} — {subcategory}</span></p>
                   )}
@@ -257,7 +171,7 @@ export function RegisterComplaint() {
                     <AlertCircle className="w-3.5 h-3.5 text-slate-400" /> Priority Level *
                   </Label>
                   <Select value={selectedPriority} onValueChange={(v) => setSelectedPriority(v ?? '')} required>
-                    <SelectTrigger className="h-11"><SelectValue>{(v: string) => v ? (PRIORITY_OPTIONS.find(p=>p.value===v)?.label || v) : "Select priority"}</SelectValue></SelectTrigger>
+                    <SelectTrigger aria-label="Priority level"><SelectValue>{(v: string) => v ? (PRIORITY_OPTIONS.find(p=>p.value===v)?.label || v) : "Select priority"}</SelectValue></SelectTrigger>
                     <SelectContent>
                       {PRIORITY_OPTIONS.map(p => (
                         <SelectItem key={p.value} value={p.value} label={p.label}>{p.label} — {p.desc}</SelectItem>
@@ -287,7 +201,7 @@ export function RegisterComplaint() {
                 <div className="space-y-2">
                   <Label className="text-sm font-semibold text-slate-700">Campus Region *</Label>
                   <Select value={region} onValueChange={(v) => { setRegion(v ?? ''); setBuildingId('') }} required>
-                    <SelectTrigger className="h-11"><SelectValue>{(v: string) => v || "Select campus region"}</SelectValue></SelectTrigger>
+                    <SelectTrigger aria-label="Campus region"><SelectValue>{(v: string) => v || "Select campus region"}</SelectValue></SelectTrigger>
                     <SelectContent>
                       {CAMPUS_REGIONS.map(r => <SelectItem key={r} value={r} label={r}>{r}</SelectItem>)}
                     </SelectContent>
@@ -302,11 +216,11 @@ export function RegisterComplaint() {
                     onValueChange={(v) => setBuildingId(v ?? '')}
                     disabled={!region || buildingsFetching || buildings.length === 0}
                   >
-                    <SelectTrigger className="h-11">
+                    <SelectTrigger aria-label="Building">
                       <SelectValue>
                         {(v: string) =>
                           v
-                            ? buildings.find((b) => b.id === v)?.name || v
+                            ? buildings.find((b) => b.id === v)?.name || 'Selected building'
                             : !region
                               ? 'Select a campus region first'
                               : buildingsFetching
@@ -343,7 +257,7 @@ export function RegisterComplaint() {
                   <h3 className="text-sm font-bold text-slate-700">Review Your Submission</h3>
                   {[
                     { label: 'Category', value: category ? `${category} — ${subcategory}` : '—' },
-                    { label: 'Priority', value: selectedPriority || '—' },
+                    { label: 'Priority', value: PRIORITY_OPTIONS.find(p => p.value === selectedPriority)?.label || selectedPriority || '—' },
                     { label: 'Campus Region', value: region || '—' },
                     { label: 'Building', value: buildings.find((b) => b.id === buildingId)?.name || '—' },
                   ].map(row => (
